@@ -23,6 +23,8 @@ button{font:600 15px Lexend,sans-serif;min-height:44px;padding:8px 18px;border-r
 .ok{color:var(--ok);font-weight:700}.err{color:var(--red);font-weight:700}
 details{margin:18px 0;color:var(--muted)}
 .hide{display:none}
+.bm{display:inline-flex;align-items:center;gap:8px;font-weight:700;padding:10px 18px;border-radius:12px;background:#3B82F6;color:#fff;text-decoration:none;cursor:grab}
+.setup{margin:18px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);font-size:15px}
 </style>
 </head>
 <body>
@@ -32,6 +34,11 @@ details{margin:18px 0;color:var(--muted)}
     <p><label for="kulcs">Admin kulcs (egyszer kell megadni: Táblázat → Bagel menü → Messenger admin kulcs)</label>
     <input id="kulcs" autocomplete="off" spellcheck="false"></p>
   </div>
+  <details class="setup" id="setup"><summary><b>Könyvjelző telepítése</b> (egyszer kell)</summary>
+    <p>Húzd ezt a gombot a Chrome könyvjelzősávjára (Cmd+Shift+B mutatja a sávot):</p>
+    <p><a class="bm" href="javascript:(()=&gt;{const%20e=document.querySelector(&#x27;[role=%22main%22]&#x27;)||document.body;let%20t=[...e.querySelectorAll(&#x27;[role=%22row%22]&#x27;)].map(e=&gt;e.innerText.trim()).filter(Boolean);if(t.length%3C3&amp;&amp;(t=e.innerText.split(/%5Cn%5Cs*%5Cn/).map(e=&gt;e.trim()).filter(Boolean)),!t.length)return%20void%20alert(%22Bagel:%20nem%20tal%C3%A1ltam%20%C3%BCzeneteket.%20Nyisd%20meg%20a%20csoportbesz%C3%A9lget%C3%A9st.%22);const%20o=JSON.stringify({bagel:%22messenger%22,v:1,csoport:document.title,ido:(new%20Date).toISOString(),sorok:t.slice(-400)}),n=document.createElement(%22textarea%22);n.value=o,n.style.cssText=%22position:fixed;top:0;left:0;opacity:0%22,document.body.appendChild(n),n.select();let%20l=!1;try{l=document.execCommand(%22copy%22)}catch(e){}n.remove();const%20r=()=&gt;window.open(%22https://script.google.com/macros/s/AKfycbwJFOYqHalA50ybSaLqVSttfaD_9OuA3DCTsARFNtiudeIqcBuhx8ckSUy_kMiDybHnpw/exec?m=messenger%22,%22_blank%22);l?r():navigator.clipboard.writeText(o).then(r,()=&gt;alert(%22Bagel:%20nem%20siker%C3%BClt%20a%20v%C3%A1g%C3%B3lapra%20m%C3%A1solni.%22))})();" onclick="event.preventDefault()">⇢ Bagel</a></p>
+    <p>Használat: messenger.com → szülői csoport → görgess vissza az utolsó beolvasásig → kattints a <b>⇢ Bagel</b> könyvjelzőre → az itt megnyíló lapon Cmd+V.</p>
+  </details>
   <div id="drop" class="drop" tabindex="0" contenteditable="true" aria-label="Ide illeszd be: Cmd+V">Kattints ide, és nyomj Cmd+V-t</div>
   <div id="eredmeny"></div>
   <details><summary>Kézi beillesztés (pl. telefonról kimásolt szöveg)</summary>

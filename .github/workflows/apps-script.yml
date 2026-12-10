@@ -1,0 +1,66 @@
+name: Bagel Apps Script telepítés (clasp)
+# Minden push után, ami az apps-script/ mappát érinti: feltölti a kódot és új verziót tesz
+# a MEGLÉVŐ webalkalmazás-telepítésre, így a /exec link nem változik.
+# Kell hozzá 3 repo-secret: CLASPRC_JSON (a `clasp login` után a ~/.clasprc.json tartalma),
+# SCRIPT_ID (Apps Script → Projektbeállítások → Szkriptazonosító), DEPLOYMENT_ID (a /exec link /s/ utáni része).
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/**', '.github/workflows/apps-script.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apps-script
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+      SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+      DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+    steps:
+      - name: Secretek ellenőrzése
+        id: check
+        run: |
+          if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ] || [ -z "$DEPLOYMENT_ID" ]; then
+            echo "::warning::Hiányzik a CLASPRC_JSON / SCRIPT_ID / DEPLOYMENT_ID secret, a telepítést kihagyom."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.skip != '1'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.skip != '1'
+        with:
+          node-version: 20
+      - name: clasp telepítése és bejelentkezés
+        if: steps.check.outputs.skip != '1'
+        run: |
+          npm install -g @google/clasp@2.4.2
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+      - name: Élő projekt letöltése (manifest + titkos.gs megmarad)
+        if: steps.check.outputs.skip != '1'
+        run: |
+          mkdir -p /tmp/gas && cd /tmp/gas
+          printf '{"scriptId":"%s","rootDir":".","fileExtension":"gs"}' "$SCRIPT_ID" > .clasp.json
+          clasp pull
+          ls -la
+          if [ ! -f titkos.gs ]; then
+            echo "::error::Az élő Apps Script projektben nincs titkos.gs. Előbb azt kell létrehozni, különben a honlap elromlana."
+            exit 1
+          fi
+      - name: Repo kódjának bemásolása és feltöltés
+        if: steps.check.outputs.skip != '1'
+        run: |
+          cp apps-script/Code.gs apps-script/oldal.html /tmp/gas/
+          cd /tmp/gas
+          clasp push --force
+      - name: Új verzió a meglévő telepítésre
+        if: steps.check.outputs.skip != '1'
+        run: |
+          cd /tmp/gas
+          clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "GitHub ${GITHUB_SHA::7}"
+      - name: Kulcsfájl frissítése jelzés
+        if: always() && steps.check.outputs.skip != '1'
+        run: rm -f ~/.clasprc.json

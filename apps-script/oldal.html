@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagel – mi van?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nyugodt, gyakorlatias, egy fáradt szülőnek szól este 10-kor.
+   IDEA: az iskola saját e-naplójának testvére: ugyanaz a mélykék oldalsáv-hangulat, letisztultabban.
+   PICTURE: maga a lista: nagy, lelógó dátumok fehér kártyákon; fölötte a befizetések csíkja.
+   COLOUR and TYPE: mélykék #1E2156, indigó #2E3383, levendula alap #F4F4FC, kék kiemelés #3B82F6, korall #E5535A a pénzre; Lexend.
+   LAYOUT: egy oszlop 780px-ig, mélykék fejléc, szakaszcímek után vékony vonal, mint az e-naplóban. */
+:root{color-scheme:light dark;--bg:light-dark(#F4F4FC,#11132e);--paper:light-dark(#ffffff,#1E2156);--ink:light-dark(#1E2156,#eceefd);--muted:light-dark(#5d6088,#a9acd6);--blue:light-dark(#1E2156,#c9ccff);--navy:#1E2156;--indigo:#2E3383;--line:light-dark(#e2e3f3,#2E3383);--hl:#3B82F6;--red:light-dark(#E5535A,#ff8a8f);--ok:light-dark(#1f8a5b,#6fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:780px;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:linear-gradient(135deg,var(--navy),var(--indigo));color:#fff;padding:30px 0 24px}
+h1,h2{font-family:Lexend,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(32px,6vw,46px);font-weight:700}
+h2{font-size:20px;font-weight:700;margin:30px 0 12px;color:var(--ink);display:flex;align-items:center;gap:14px}h2::after{content:"";flex:1;height:3px;border-radius:2px;background:var(--ink)}
+.sub{opacity:.85;margin-top:4px;font-size:15px}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+button,.btn{font:600 15px Lexend,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.solid{background:var(--hl);color:#fff;border-color:var(--hl)}
+.pays{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;padding:4px 2px 10px}
+.pay{border-radius:16px;padding:16px;background:var(--paper);border-top:5px solid var(--red);box-shadow:0 2px 10px rgba(30,33,86,.08)}
+.pay .amt{font:700 28px Lexend,sans-serif;color:var(--red);white-space:nowrap}
+.pay .due{font-weight:700}.pay .ln{margin-top:8px;line-height:1.35}.pay .ln>span:first-child{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.pay .t{font-weight:700;margin-top:2px}.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--line);color:var(--ink,#1E2156);margin-left:4px}.tag.now{background:#FDE7E8;color:var(--red)}.pay code,.payinfo code{font:600 14px ui-monospace,monospace;background:var(--bg);padding:2px 6px;border-radius:6px;word-break:break-all}button.copy{min-height:32px;padding:2px 10px;font-size:13px;border-width:1px;margin-left:4px;vertical-align:middle}.payinfo .ln{margin-top:10px}.payinfo .ln>span:first-child{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.row.szunet .t,.row.szunet .meta,.row.szunet .date b,.row.szunet .date span{color:var(--red);font-weight:800}.row.szunet{border-left:5px solid var(--red)}.tag.late{background:var(--red);color:#fff}.bar{height:8px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}.paid{font-size:14px;color:var(--muted);margin-top:4px}.pay small{color:var(--muted);display:block;margin-top:6px}
+.empty{color:var(--muted);font-style:italic}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;padding:14px;margin:10px 0;border-radius:16px;background:var(--paper);box-shadow:0 2px 10px rgba(30,33,86,.06)}
+.date{text-align:center;line-height:1.1}
+.date b{display:block;font-size:32px;font-weight:700;color:var(--ink)}
+.date span{font-size:14px;color:var(--muted);text-transform:lowercase}
+.soon{box-shadow:inset 4px 0 0 var(--hl),0 2px 10px rgba(30,33,86,.06)}.soon .date b{color:var(--hl)}
+.t{font-weight:700;font-size:17px}
+.meta{color:var(--muted);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:13px;border-radius:999px;padding:2px 10px;background:var(--paper);border:1px solid var(--line)}
+.chip.money{border-color:var(--red);color:var(--red);font-weight:700}
+.chip.money.due{background:var(--red);color:#fff}
+.chip.kind{font-weight:600;background:var(--navy);color:#fff;border-color:var(--navy)}
+.acts{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.acts button{min-height:36px;padding:4px 12px;font-size:14px;border-width:1px}
+.note{font-size:13px;color:var(--muted);margin:24px 0}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;background:var(--paper)}
+.card q{display:block;font-style:italic;color:var(--muted);margin:6px 0;quotes:"„" "”"}
+.diff{color:var(--red);font-weight:700}
+textarea{width:100%;min-height:150px;font:15px/1.5 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);padding:10px;background:var(--bg);color:var(--ink)}
+input[type=date]{font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.ok{color:var(--ok);font-weight:700}
+.hide{display:none}
+@media(max-width:600px){.row{grid-template-columns:60px minmax(0,1fr)}.date b{font-size:28px}}
+.past{opacity:.6}details summary{cursor:pointer;margin-top:12px}
+.tt{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding:4px 2px 10px}
+.tday{border-radius:16px;padding:12px 14px;background:var(--paper);border-top:5px solid var(--indigo);box-shadow:0 2px 10px rgba(30,33,86,.06)}
+.tday.today{border-top-color:var(--hl)}
+.tday h3{font:700 16px Lexend,sans-serif;margin:0 0 6px}
+.lesson{display:grid;grid-template-columns:48px 1fr;gap:6px;font-size:14px;padding:3px 0;border-bottom:1px solid var(--line)}
+.lesson:last-child{border-bottom:0}.lesson span{color:var(--muted);font-variant-numeric:tabular-nums}
+.school .row{grid-template-columns:76px minmax(0,1fr);background:transparent;box-shadow:none;border:1px solid var(--line)}
+.sabbat{font-size:13px;color:var(--muted)}
+.keres{list-style:none;padding:0;margin:0;display:grid;gap:6px}.keres li{background:var(--paper);border-left:4px solid var(--hl);border-radius:10px;padding:8px 12px}.keres small{color:var(--muted);display:block}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1 id="h1">Bagel – mi van?</h1>
+  <div class="sub" id="sub">Programok, befizetések, teendők egy helyen.</div>
+  <div class="nav">
+    <a class="btn solid" href="#">Áttekintés</a>
+    <a class="btn" href="#schoolBox" id="navSchool">Iskolai naptár</a>
+    <a class="btn" href="#feedBox" id="icsAll">Feliratkozás a naptárra</a>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section id="login" class="hide card" style="max-width:420px;margin:32px auto">
+    <h2>Belépés</h2>
+    <p class="meta">Az osztály szülői jelszava (a szülői chatben találod).</p>
+    <form id="loginForm">
+      <input type="password" id="pw" autocomplete="current-password" aria-label="Jelszó" required
+        style="width:100%;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:10px">
+      <button class="solid" type="submit" id="pwBtn">Belépés</button>
+      <p class="meta" id="pwMsg" role="alert"></p>
+    </form>
+  </section>
+  <section id="pub" class="hide">
+    <h2>Fizetendő</h2>
+    <div class="pays" id="pays"></div>
+    <div id="payInfo" class="hide"></div>
+    <div id="keresBox" class="hide"><h2>Tanári kérések</h2><ul class="keres" id="keres"></ul></div>
+    <div id="ttBox" class="hide"><h2>Órarend</h2><div class="tt" id="tt"></div></div>
+    <div id="list"></div>
+    <div id="feedBox" class="hide"><h2>Feliratkozás a naptárra</h2>
+      <p class="meta">Három külön naptár: a telefonodon mind külön színnel látszik, és bármelyiket ki-be kapcsolhatod. Egyszer kell feliratkozni, utána magától frissül.</p>
+      <div id="feeds"></div></div>
+    <div id="schoolBox" class="hide school"><h2>Iskolai naptár</h2><p class="meta">A Lauder központi naptárából: ami a mi évfolyamunkat vagy mindenkit érint.</p><div id="school"></div></div>
+  </section>
+
+</main>
+
+<script>
+// Ha bármi elromlik, ne üres oldal legyen, hanem látható hibaüzenet (ezt kell Claude-nak elküldeni).
+window.onerror = function (msg, src, sor, oszlop) {
+  var m = document.getElementById('hibaDoboz');
+  if (!m) { m = document.createElement('div'); m.id = 'hibaDoboz';
+    m.style.cssText = 'margin:24px auto;max-width:640px;padding:16px;border-radius:12px;background:#FDE7E8;color:#7a1d22;font:15px/1.5 system-ui,sans-serif';
+    (document.body || document.documentElement).appendChild(m); }
+  m.textContent = 'Hiba az oldalon: ' + msg + ' (sor ' + sor + ':' + oszlop + '). Kérlek, küldd el ezt a szöveget.';
+};
+</script>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HO = ['jan','febr','márc','ápr','máj','jún','júl','aug','szept','okt','nov','dec'];
+const NAP = ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'];
+const KIND = {esemeny:'Program', befizetes:'Befizetés', teendo:'Teendő', tudnivalo:'Tudnivaló', keres:'Tanári kérés'};
+const pd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const days = (a, b) => Math.round((pd(b) - pd(a)) / 864e5);
+const nice = s => { const d = pd(s); return `${HO[d.getMonth()]}. ${d.getDate()}. (${NAP[d.getDay()]})`; };
+const datum = s => { const d = pd(s); return `${NAP[d.getDay()]}, ${HO[d.getMonth()]}. ${d.getDate()}.`; };
+const ft = n => n.toLocaleString('hu-HU') + ' Ft';
+
+let today = iso(new Date());
+
+function items() {
+  const all = DATA.items.map(i => ({...i}));
+  const replaced = new Set(all.filter(i => i.updates_id && i.status === 'jovahagyva').map(i => i.updates_id));
+  return all.map(i => replaced.has(i.id) ? {...i, status: 'lecserelve'} : i);
+}
+const live = () => items().filter(i => i.status === 'jovahagyva');
+const lastDay = i => i.end_date || i.date;
+
+// programhoz kötött befizetés: a listában nem külön sor, hanem piros összeg a programon
+function fizetesek() { const m = {}; live().forEach(i => { if (i.kind === 'befizetes' && i.related_id) m[i.related_id] = i; }); return m; }
+const kotott = i => i.kind === 'befizetes' && i.related_id && live().some(x => x.id === i.related_id && x.kind !== 'befizetes');
+function row(i) {
+  const d = pd(i.date), n = days(today, i.date);
+  const fiz = fizetesek()[i.id];
+  const fizNyitott = fiz && !fiz.closed && !(fiz.paid && fiz.paid.total && fiz.paid.paid >= fiz.paid.total);
+  const when = [i.end_date ? `– ${nice(i.end_date)}` : '', i.time ? `${i.time}${i.end_time ? '–' + i.end_time : ''}` : '', i.location].filter(Boolean).map(esc).join(' · ');
+  const chips = [`<span class="chip kind">${KIND[i.kind]}</span>`]
+    .concat(i.amount_huf ? [`<span class="chip money">${ft(i.amount_huf)}</span>`] : [])
+    .concat(fiz && fiz.amount_huf ? [`<span class="chip money${fizNyitott ? ' due' : ''}">${ft(fiz.amount_huf)}${!fizNyitott ? ' · rendezve' : fiz.pay_how ? ' · ' + esc(/kész/i.test(fiz.pay_how) && !/utal/i.test(fiz.pay_how) ? 'készpénz' : 'utalás') : ''}</span>`] : [])
+    .concat(i.kind === 'befizetes' && i.closed ? ['<span class="chip">rendezve</span>'] : [])
+    .concat(i.kind === 'befizetes' && !i.closed && i.paid && i.paid.total ? [`<span class="chip">${Number(i.paid.paid)}/${Number(i.paid.total)} család fizetett</span>`] : [])
+    .concat(i.audience === 'onkentes' ? ['<span class="chip">Önkéntest keresnek</span>'] : [])
+    .concat((i.bring || []).map(b => `<span class="chip">Vigyen: ${esc(b)}</span>`)).join('');
+  return `<div class="row ${n >= 0 && n <= 3 ? 'soon' : ''}${n < 0 && lastDay(i) < today ? ' past' : ''}">
+    <div class="date"><b>${d.getDate()}</b><span>${HO[d.getMonth()]} · ${NAP[d.getDay()].slice(0,3)}</span></div>
+    <div><div class="t">${esc(i.kind === 'befizetes' ? 'Határidő: ' + i.title : i.title)}</div>
+      ${when ? `<div class="meta">${when}</div>` : ''}
+      ${i.details ? `<div class="meta">${esc(i.details)}</div>` : ''}
+      ${i.pay_how ? `<div class="meta">Hogyan: ${esc(i.pay_how)}</div>` : ''}
+      <div class="chips">${chips}</div>
+    </div></div>`;
+}
+
+function renderPub() {
+  const L = live().filter(i => i.date && lastDay(i) >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const Lista = L.filter(i => !kotott(i) && i.kind !== 'keres');
+  const keres = live().filter(i => i.kind === 'keres' && (!i.end_date || i.end_date >= today));
+  document.getElementById('keresBox').classList.toggle('hide', !keres.length);
+  document.getElementById('keres').innerHTML = keres.map(i => `<li><b>${esc(i.title)}</b>${i.details ? `<small>${esc(i.details)}</small>` : ''}</li>`).join('');
+  // lejárt, de még nem mindenki fizette: 31 napig fent marad „lejárt” jelöléssel
+  const egyHoPay = iso(new Date(pd(today).getTime() - 31 * 864e5));
+  const nyitott = i => !i.closed && !(i.paid && i.paid.total && i.paid.paid >= i.paid.total);
+  const lejart = live().filter(i => i.kind === 'befizetes' && i.date && lastDay(i) < today && i.date >= egyHoPay && nyitott(i));
+  const pays = lejart.concat(L.filter(i => i.kind === 'befizetes' && !i.closed)).sort((a, b) => a.date.localeCompare(b.date));
+  document.getElementById('pays').innerHTML = pays.length ? pays.map(p => {
+    const n = days(today, p.date);
+    const prog = p.related_id && live().find(x => x.id === p.related_id && x.kind !== 'befizetes');
+    const relNap = (s, m) => m === 0 ? 'ma' : m === 1 ? 'holnap' : m === -1 ? 'tegnap' : '';
+    const hat = n < 0 ? `<span class="tag late">lejárt${n === -1 ? ' (tegnap)' : ''}</span>`
+      : n === 0 ? '<span class="tag now">ma</span>' : n === 1 ? '<span class="tag now">holnap</span>'
+      : n <= 7 ? `<span class="tag">még ${n} nap</span>` : '';
+    const progSor = prog ? (() => {
+      const m = days(today, prog.date), r = relNap(prog.date, m);
+      const ido = prog.time ? `, ${esc(prog.time)}${prog.end_time ? '–' + esc(prog.end_time) : ''}` : '';
+      const vege = prog.end_date ? ` – ${datum(prog.end_date)}` : '';
+      return `<div class="ln"><span>Program</span><b>${esc(prog.title)}</b><br>${datum(prog.date)}${vege}${ido}${r ? ` <span class="tag">${r}</span>` : m < 0 && lastDay(prog) < today ? ' <span class="tag">volt</span>' : ''}</div>`;
+    })() : '';
+    return `<div class="pay"><div class="amt">${ft(p.amount_huf || 0)}</div><div class="t">${esc(p.title)}</div>
+      ${progSor}
+      <div class="ln"><span>Fizetési határidő</span><b>${datum(p.date)}</b> ${hat}</div>
+      ${p.pay_how ? `<div class="ln"><span>Hogyan fizess</span>${esc(p.pay_how)}${daninak(p) ? ' · <a href="#payInfo">számlaszám, Revolut ↓</a>' : ''}</div>` : ''}
+      ${daninak(p) ? `<div class="ln"><span>Közlemény</span><code>${esc(kozl(p.title))}</code> <button type="button" class="copy" data-copy="${esc(kozl(p.title))}">Másolás</button></div>` : ''}
+      ${p.paid && p.paid.total ? `<div class="bar"><i style="width:${Math.round(100 * p.paid.paid / p.paid.total)}%"></i></div><div class="paid">${Number(p.paid.paid)}/${Number(p.paid.total)} család fizetett</div>` : ''}</div>`;
+  }).join('') : '<p class="empty">Nincs nyitott befizetés.</p>';
+  const groups = [['A következő 7 nap', 0, 7], ['A következő hetekben', 8, 35], ['Később', 36, 9999]];
+  document.getElementById('list').innerHTML = groups.map(([name, a, b]) => {
+    const g = Lista.filter(i => { const n = Math.max(0, days(today, i.date)); return n >= a && n <= b; });
+    return `<h2>${name}</h2>` + (g.length ? g.map(row).join('') : '<p class="empty">Nincs ismert program.</p>');
+  }).join('');
+  // visszamenőleg: legalább 31 nap, de a kezdő dátumtól (nov. 1.) mindent
+  const egyHo = iso(new Date(pd(today).getTime() - 31 * 864e5));
+  const since = DATA.since && DATA.since < egyHo ? DATA.since : egyHo;
+  const nincs = live().filter(i => !i.date && i.kind !== 'keres');
+  const volt = live().filter(i => i.date && lastDay(i) < today && i.date >= since && !lejart.some(x => x.id === i.id) && !kotott(i) && i.kind !== 'keres')
+    .sort((a, b) => b.date.localeCompare(a.date));
+  document.getElementById('list').innerHTML +=
+    (nincs.length ? '<h2>Időpont még nincs</h2>' + nincs.map(i => `<div class="row"><div class="date"><b>?</b></div><div><div class="t">${esc(i.title)}</div>${i.details ? `<div class="meta">${esc(i.details)}</div>` : ''}</div></div>`).join('') : '') +
+    (volt.length ? `<details open><summary><h2 style="display:inline">Volt már (${nice(since)} óta, ${volt.length})</h2></summary>${volt.map(row).join('')}</details>` : '');
+  document.getElementById('sub').textContent = `Ma: ${nice(today)} · ${L.length} tétel`;
+  renderTimetable();
+  renderSchool();
+  renderFeeds(); renderPayInfo();
+}
+
+function renderTimetable() {
+  const tt = DATA.timetable || [];
+  const box = document.getElementById('ttBox');
+  if (!tt.length) { box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  const napok = [...new Set(tt.map(l => l.date))].sort();
+  document.getElementById('tt').innerHTML = napok.map(d => {
+    const ls = tt.filter(l => l.date === d).sort((a, b) => a.time.localeCompare(b.time));
+    const nap = NAP[pd(d).getDay()];
+    const cim = d === today ? `Ma, ${nap}` : days(today, d) === 1 ? `Holnap, ${nap}` : nap.charAt(0).toUpperCase() + nap.slice(1);
+    return `<div class="tday${d === today ? ' today' : ''}"><h3>${esc(cim)} <span class="meta">${HO[pd(d).getMonth()]}. ${pd(d).getDate()}.</span></h3>` +
+      ls.map(l => `<div class="lesson"><span>${esc(l.time)}</span><div>${esc(l.title)}</div></div>`).join('') + '</div>';
+  }).join('');
+}
+
+// Daninak szóló befizetés: a „Hogyan fizess” rész adataival
+const daninak = p => !!(DATA.payment && p.pay_how && /dani/i.test(p.pay_how));
+const kozl = prog => (DATA.payment && DATA.payment.kozlemeny || 'Bagel – {program} – {gyerek neve}')
+  .replace('{program}', prog.replace(/\s*\(.*?\)\s*/g, ' ').trim()).replace('{gyerek neve}', '[gyerek neve]');
+
+function renderPayInfo() {
+  const P = DATA.payment, box = document.getElementById('payInfo');
+  if (!P || !(P.revolut || P.szamla)) { box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  box.innerHTML = `<h2>Hogyan fizess</h2><div class="card payinfo">
+    <p class="meta">Az osztálypénzeket ${esc(P.kinek || '')} gyűjti. Bármelyik módon fizethetsz.</p>
+    ${P.revolut ? `<div class="ln"><span>Revolut</span><a href="${esc(P.revolut)}" target="_blank" rel="noopener">${esc(P.revolut.replace(/^https?:/, '').replace(/^\/+/, ''))}</a> <button type="button" class="copy" data-copy="${esc(P.revolut)}">Másolás</button></div>` : ''}
+    ${P.szamla ? `<div class="ln"><span>Bankszámla${P.bank ? ' (' + esc(P.bank) + ')' : ''}</span><code>${esc(P.szamla)}</code> <button type="button" class="copy" data-copy="${esc(P.szamla.replace(/\D/g, ''))}">Másolás</button>${P.kedvezmenyezett ? `<br><small>Kedvezményezett: ${esc(P.kedvezmenyezett)}</small>` : ''}</div>` : ''}
+    <div class="ln"><span>Közlemény</span><code>${esc(kozl('{program}').replace('{program}', '[program]'))}</code><br><small>Így tudjuk a befizetést a gyerekhez kötni. A fenti kártyákon a programmal együtt másolható.</small></div>
+  </div>`;
+}
+
+// Másolás gomb (a beágyazott oldalon a vágólap API néha tiltott → régi módszer tartaléknak)
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button.copy'); if (!b) return;
+  const t = b.dataset.copy, kesz = () => { const o = b.textContent; b.textContent = 'Másolva ✓'; setTimeout(() => b.textContent = o, 1500); };
+  const regi = () => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); kesz(); } catch (_) { prompt('Másold ki:', t); } ta.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(kesz, regi); else regi();
+});
+
+function renderFeeds() {
+  const f = DATA.feeds || [];
+  document.getElementById('feedBox').classList.toggle('hide', !f.length);
+  document.getElementById('icsAll').classList.toggle('hide', !f.length);
+  document.getElementById('feeds').innerHTML = f.map(x => `<div class="card"><div class="t">${esc(x.name)}</div><div class="meta">${esc(x.desc)}</div>
+    <div class="acts"><a class="btn solid" href="${esc(x.webcal)}">iPhone / Mac</a><a class="btn" href="${esc(x.google)}" target="_blank" rel="noopener">Android / Google Naptár</a></div></div>`).join('');
+}
+
+// szünet, munkaszüneti nap, tanítás nélküli (nevelési) nap: pirossal, vastagon
+const szunet = t => /szünet|nevelési|tanítás nélküli/i.test(t || '');
+function renderSchool() {
+  const sc = (DATA.school || []).filter(e => (e.end_date || e.date) >= today);
+  const box = document.getElementById('schoolBox');
+  document.getElementById('navSchool').classList.toggle('hide', !sc.length);
+  if (!sc.length) { box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  const szombat = sc.filter(e => e.sabbat);
+  const foNapok = new Set(sc.filter(e => !e.sabbat).map(e => e.date));
+  // a gyertyagyújtás / szombat vége a nap fő eseménye alá kerül; ha aznap nincs más, külön sorban látszik
+  const fo = sc.filter(e => !e.sabbat || !foNapok.has(e.date)).sort((a, b) => a.date.localeCompare(b.date));
+  document.getElementById('school').innerHTML = fo.map(e => {
+    const d = pd(e.date);
+    const extra = e.sabbat ? '' : szombat.filter(x => x.date === e.date).map(x => esc(x.title)).join(' · ');
+    return `<div class="row${days(today, e.date) <= 3 ? ' soon' : ''}${szunet(e.title) ? ' szunet' : ''}"><div class="date"><b>${d.getDate()}</b><span>${HO[d.getMonth()]} · ${NAP[d.getDay()].slice(0,3)}</span></div>
+      <div><div class="t">${esc(e.title)}</div>${e.end_date ? `<div class="meta">– ${nice(e.end_date)}</div>` : ''}${e.time ? `<div class="meta">${esc(e.time)}</div>` : ''}${extra ? `<div class="sabbat">${extra}</div>` : ''}</div></div>`;
+  }).join('') || '<p class="empty">Nincs iskolai esemény.</p>';
+}
+
+function route() {
+  document.getElementById('pub').classList.remove('hide');
+  renderPub();
+}
+
+function indit() {
+if (DATA.class_name) { document.getElementById('h1').textContent = `${DATA.class_name} – mi van?`; document.title = `${DATA.class_name} – mi van?`; }
+document.getElementById('login').classList.add('hide');
+document.querySelector('.nav').classList.remove('hide');
+route();
+}
+
+/* --- Belépés: az adatokat a szerver csak jelszó vagy érvényes belépőjegy után adja ki --- */
+const JEGY = 'bagel-belepojegy-v1';
+const jegyOlvas = () => { try { return localStorage.getItem(JEGY); } catch (e) { return null; } };
+const jegyIr = j => { try { j ? localStorage.setItem(JEGY, j) : localStorage.removeItem(JEGY); } catch (e) {} };
+function betolt(data) { Object.assign(DATA, data, { locked: false }); indit(); }
+function loginMutat(msg) {
+  document.getElementById('login').classList.remove('hide');
+  document.getElementById('pub').classList.add('hide');
+  document.querySelector('.nav').classList.add('hide');
+  document.getElementById('pwMsg').textContent = msg || '';
+  document.getElementById('pw').focus();
+}
+if (!DATA.locked) indit();
+else if (typeof google === 'undefined' || !google.script) loginMutat('A belépés csak a Google-on futó honlapon működik.');
+else {
+  document.getElementById('loginForm').onsubmit = e => {
+    e.preventDefault();
+    const btn = document.getElementById('pwBtn'); btn.disabled = true;
+    document.getElementById('pwMsg').textContent = 'Ellenőrzés…';
+    google.script.run
+      .withSuccessHandler(r => { btn.disabled = false; if (r && r.jegy) { jegyIr(r.jegy); document.getElementById('pw').value = ''; betolt(r.data); } else loginMutat(r && r.hiba); })
+      .withFailureHandler(() => { btn.disabled = false; loginMutat('Hiba történt, próbáld újra.'); })
+      .belepes(document.getElementById('pw').value);
+  };
+  const j = jegyOlvas();
+  if (!j) loginMutat();
+  else {
+    document.getElementById('sub').textContent = 'Betöltés…';
+    document.querySelector('.nav').classList.add('hide');
+    google.script.run
+      .withSuccessHandler(r => { if (r && r.data) betolt(r.data); else { jegyIr(null); loginMutat('Lejárt a belépés vagy új jelszó van. Írd be a jelszót.'); } })
+      .withFailureHandler(() => loginMutat('Hiba történt, próbáld újra.'))
+      .adatok(j);
+  }
+}
+}
+</script>
+</body>
+</html>

@@ -46,8 +46,8 @@ jobs:
           printf '{"scriptId":"%s","rootDir":".","fileExtension":"gs"}' "$SCRIPT_ID" > .clasp.json
           clasp pull
           ls -la
-          if [ ! -f titkos.gs ]; then
-            echo "::error::Az élő Apps Script projektben nincs titkos.gs. Előbb azt kell létrehozni, különben a honlap elromlana."
+          if [ ! -f titkos.gs ] || ! grep -q "const TITKOS" titkos.gs; then
+            echo "::error::Az élő Apps Script projektben nincs (kitöltött) titkos.gs. Előbb azt kell létrehozni, különben a honlap elromlana."
             exit 1
           fi
       - name: Repo kódjának bemásolása és feltöltés

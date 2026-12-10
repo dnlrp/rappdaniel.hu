@@ -61,6 +61,6 @@ jobs:
         run: |
           cd /tmp/gas
           clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "GitHub ${GITHUB_SHA::7}"
-      - name: Kulcsfájl frissítése jelzés
+      - name: Kulcsfájl törlése a gépről
         if: always() && steps.check.outputs.skip != '1'
         run: rm -f ~/.clasprc.json

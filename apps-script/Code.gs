@@ -564,7 +564,11 @@ function hianyzoBefizetesek() {
 const JEGY_NAP = 180;              // ennyi napig marad bejelentkezve egy telefon
 const HIBA_LIMIT = 10;             // ennyi rossz jelszó 15 percen belül → 15 perc zárolás (mindenkire)
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.m === 'messenger') {
+    return HtmlService.createHtmlOutputFromFile('messenger').setTitle(`${CONFIG.osztaly} – Messenger beolvasás`)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
   const html = HtmlService.createHtmlOutputFromFile('oldal').getContent()
     .replace('__DATA__', JSON.stringify({ mode: 'apps', locked: true, class_name: CONFIG.osztaly }).replace(/</g, '\\u003c'));
   return HtmlService.createHtmlOutput(html)
@@ -575,7 +579,8 @@ function doGet() {
 
 /** A táblázat menüjéből: Bagel → Új szülői jelszó. A régi jelszó és minden bejelentkezés azonnal érvénytelen. */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu(CONFIG.osztaly).addItem('Új szülői jelszó…', 'ujJelszo').addToUi();
+  SpreadsheetApp.getUi().createMenu(CONFIG.osztaly).addItem('Új szülői jelszó…', 'ujJelszo')
+    .addItem('Messenger admin kulcs…', 'messengerKulcs').addToUi();
 }
 
 function ujJelszo() {
@@ -800,4 +805,62 @@ function szinkronMasolatok() {
     new Date(most.getTime() - 31 * nap), new Date(most.getTime() + 180 * nap), evfolyamunk_, keret);
   console.log('Másolatok: ' + keret.db + ' írás' + (keret.korlat ? ', Google-korlát miatt leállt' : '') +
     (keret.leallt ? ' – a többit a következő óránkénti futás pótolja.' : ' – minden naprakész.'));
+}
+
+
+/* ---------------- Messenger beolvasás (könyvjelzőből) ----------------
+ * A könyvjelző a messenger.com-on látható üzeneteket a vágólapra teszi (JSON: {bagel:'messenger', v:1, csoport, ido, sorok:[...]}),
+ * és megnyitja a /exec?m=messenger oldalt. Ott Cmd+V → messengerBeolvas(kulcs, szoveg).
+ * Csak az admin kulcs birtokosa (Dani) küldhet. Már látott üzenetsorokat (hash) nem küldünk újra a modellnek.
+ */
+const MSG_LATOTT = 'Messenger-látott';   // rejtett lap: A oszlop = sor-hash, B = mikor
+
+/** Táblázat menü: admin kulcs megjelenítése (első alkalommal létrehozza). */
+function messengerKulcs() {
+  const p = PropertiesService.getScriptProperties();
+  let k = p.getProperty('ADMIN_KULCS');
+  if (!k) { k = Utilities.getUuid().replace(/-/g, ''); p.setProperty('ADMIN_KULCS', k); }
+  SpreadsheetApp.getUi().alert('Messenger admin kulcs',
+    `${k}\n\nEzt a Messenger beolvasó oldalon egyszer kell beírni (a böngésző megjegyzi). Ne oszd meg a szülőkkel.`,
+    SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function msgLatottLap_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(MSG_LATOTT);
+  if (!sh) { sh = ss.insertSheet(MSG_LATOTT); sh.hideSheet(); }
+  return sh;
+}
+
+const msgHash_ = t => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5,
+  String(t).replace(/\s+/g, ' ').trim(), Utilities.Charset.UTF_8)).slice(0, 16);
+
+/** Kliensből hívva (messenger.html): { uj, kihagyva, tetelek:[szöveg] } vagy { hiba }. */
+function messengerBeolvas(kulcs, szoveg) {
+  const k = PropertiesService.getScriptProperties().getProperty('ADMIN_KULCS');
+  if (!k || typeof kulcs !== 'string' || !egyezik_(kulcs.trim(), k)) { Utilities.sleep(800); return { hiba: 'Hibás admin kulcs.' }; }
+  szoveg = String(szoveg || '').slice(0, 60000);
+  let csomag = null;
+  try { const j = JSON.parse(szoveg); if (j && j.bagel === 'messenger' && Array.isArray(j.sorok)) csomag = j; } catch (e) { /* sima szöveg */ }
+  const sorok = (csomag ? csomag.sorok : szoveg.split(/\n\s*\n/)).map(x => String(x).trim()).filter(Boolean);
+  if (!sorok.length) return { hiba: 'Üres a beillesztett szöveg.' };
+
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const sh = msgLatottLap_();
+    const latott = new Set(sh.getLastRow() ? sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => r[0]) : []);
+    const ujak = sorok.filter(x => !latott.has(msgHash_(x)));
+    if (!ujak.length) return { uj: 0, kihagyva: [], tetelek: [], megjegyzes: 'Nincs új üzenet a legutóbbi beolvasás óta.' };
+    const most = Utilities.formatDate(new Date(), 'Europe/Budapest', 'yyyy-MM-dd HH:mm');
+    const fej = `Forrás típusa: kezi bemasolas (szülői Messenger-csoport${csomag && csomag.csoport ? ': ' + csomag.csoport : ''})\n` +
+      `Dátum: ${most}\nMegjegyzés: chatüzenetek időrendben, a sorok elején/végén a Messenger időbélyegei és nevek lehetnek. ` +
+      `Csak a konkrét programot, befizetést, teendőt, határidőt vedd fel; a csevegést, köszönömöt, kérdést válasz nélkül hagyd ki.`;
+    const res = kinyer_(`${fej}\n\n${ujak.join('\n---\n')}`);
+    const forras = `${most} Messenger`;
+    res.items.forEach(it => sorBeir_(it, forras));
+    const ido = new Date();
+    sh.getRange(sh.getLastRow() + 1, 1, ujak.length, 2).setValues(ujak.map(x => [msgHash_(x), ido]));
+    if (sh.getLastRow() > 5000) sh.deleteRows(1, sh.getLastRow() - 5000);
+    return { uj: ujak.length, tetelek: res.items.map(sorSzoveg_), kihagyva: res.ignored || [] };
+  } finally { lock.releaseLock(); }
 }

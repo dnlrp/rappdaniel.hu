@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagel Messenger könyvjelző</title>
+<meta name="robots" content="noindex"><meta name="description" content="Rapp Dániel oldala – innen érhető el a Bagel osztály szülői áttekintője.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%231E2156'/><text x='32' y='43' font-family='Arial' font-weight='700' font-size='30' fill='white' text-anchor='middle'>RD</text></svg>">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F4FC,#0f1029);--paper:light-dark(#fff,#1a1c45);--ink:light-dark(#1E2156,#eceefd);--muted:light-dark(#5d6088,#a9acd6);--line:light-dark(#e2e3f3,#2E3383);--navy:#1E2156;--indigo:#2E3383;--hl:#3B82F6;--coral:#E5535A}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Lexend,system-ui,sans-serif;display:flex;flex-direction:column}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--navy),var(--indigo));color:#fff;padding:clamp(56px,12vh,120px) 0 clamp(80px,14vh,140px)}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(2px);opacity:.35}
+.hero::before{width:420px;height:420px;right:-120px;top:-160px;background:radial-gradient(circle,var(--hl),transparent 70%)}
+.hero::after{width:300px;height:300px;left:-100px;bottom:-140px;background:radial-gradient(circle,var(--coral),transparent 70%)}
+.wrap{position:relative;max-width:760px;margin:0 auto;padding:0 max(5vw,20px)}
+.mono{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);font-weight:700;font-size:20px;letter-spacing:.02em}
+h1{font-size:clamp(38px,7vw,64px);line-height:1.05;margin:22px 0 10px;letter-spacing:-.02em;font-weight:700}
+.lead{font-size:clamp(17px,2.4vw,20px);opacity:.85;max-width:34ch;margin:0}
+main{flex:1}
+.cards{margin-top:-56px;display:grid;gap:16px}
+.card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;padding:22px;border-radius:20px;background:var(--paper);box-shadow:0 10px 30px rgba(30,33,86,.12);text-decoration:none;color:inherit;border:1px solid var(--line);transition:transform .15s ease,box-shadow .15s ease}
+.card:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(30,33,86,.18)}
+.card:focus-visible{outline:3px solid var(--hl);outline-offset:3px}
+.icon{width:60px;height:60px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,var(--hl),var(--indigo));color:#fff}
+.card h2{margin:0;font-size:22px;line-height:1.2}
+.card p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.go{font-weight:600;color:#fff;background:var(--hl);border-radius:12px;padding:10px 18px;white-space:nowrap}
+footer{padding:40px 0 28px;color:var(--muted);font-size:14px}
+@media(max-width:560px){.card{grid-template-columns:auto 1fr}.go{grid-column:1/-1;text-align:center}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+
+.bm{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:18px;padding:14px 22px;border-radius:14px;background:var(--hl);color:#fff;text-decoration:none;cursor:grab;box-shadow:0 8px 24px rgba(59,130,246,.35)}
+ol{padding-left:22px}li{margin:8px 0}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:-56px;box-shadow:0 10px 30px rgba(30,33,86,.12)}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap"><span class="mono" aria-hidden="true">RD</span><h1>Messenger → Bagel</h1><p class="lead">Egy kattintás a szülői chat beolvasásához.</p></div></header>
+<main><div class="wrap"><div class="box">
+<p><b>1.</b> Húzd ezt a gombot a böngésző könyvjelzősávjára (Chrome: Cmd+Shift+B mutatja a sávot):</p>
+<p><a class="bm" href="javascript:(()=&gt;{const%20e=document.querySelector(&#x27;[role=%22main%22]&#x27;)||document.body;let%20t=[...e.querySelectorAll(&#x27;[role=%22row%22]&#x27;)].map(e=&gt;e.innerText.trim()).filter(Boolean);if(t.length%3C3&amp;&amp;(t=e.innerText.split(/%5Cn%5Cs*%5Cn/).map(e=&gt;e.trim()).filter(Boolean)),!t.length)return%20void%20alert(%22Bagel:%20nem%20tal%C3%A1ltam%20%C3%BCzeneteket.%20Nyisd%20meg%20a%20csoportbesz%C3%A9lget%C3%A9st.%22);const%20o=JSON.stringify({bagel:%22messenger%22,v:1,csoport:document.title,ido:(new%20Date).toISOString(),sorok:t.slice(-400)}),n=document.createElement(%22textarea%22);n.value=o,n.style.cssText=%22position:fixed;top:0;left:0;opacity:0%22,document.body.appendChild(n),n.select();let%20l=!1;try{l=document.execCommand(%22copy%22)}catch(e){}n.remove();const%20r=()=&gt;window.open(%22https://script.google.com/macros/s/AKfycbwJFOYqHalA50ybSaLqVSttfaD_9OuA3DCTsARFNtiudeIqcBuhx8ckSUy_kMiDybHnpw/exec?m=messenger%22,%22_blank%22);l?r():navigator.clipboard.writeText(o).then(r,()=&gt;alert(%22Bagel:%20nem%20siker%C3%BClt%20a%20v%C3%A1g%C3%B3lapra%20m%C3%A1solni.%22))})();" onclick="event.preventDefault();alert('Ne kattints rá itt: húzd a könyvjelzősávra!')">⇢ Bagel</a></p>
+<ol start="2">
+<li>Nyisd meg a szülői csoportot a <b>messenger.com</b>-on (vagy facebook.com/messages). Görgess vissza addig, ameddig az utolsó beolvasás óta új üzenet van.</li>
+<li>Kattints a könyvjelzősávon a <b>⇢ Bagel</b> gombra. Új lapon megnyílik a Bagel beolvasó.</li>
+<li>Nyomj <b>Cmd+V</b>-t. Claude kiszedi a programokat, befizetéseket, teendőket, és javaslatként a táblázatba teszi. A már beolvasott üzeneteket a rendszer felismeri, nem duplikál.</li>
+</ol>
+<p style="color:var(--muted);font-size:14px">Az első alkalommal az admin kulcsot kéri (Táblázat → Bagel menü → Messenger admin kulcs). A könyvjelző csak azt olvassa, ami a képernyődön betöltött; nem fut a háttérben, nem ír a chatbe.</p>
+</div></div></main>
+<footer><div class="wrap">rappdaniel.hu</div></footer>
+</body>
+</html>

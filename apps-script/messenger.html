@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F4FC,#11132e);--paper:light-dark(#fff,#1E2156);--ink:light-dark(#1E2156,#eceefd);--muted:light-dark(#5d6088,#a9acd6);--line:light-dark(#e2e3f3,#2E3383);--hl:#3B82F6;--red:#E5535A;--ok:light-dark(#1f8a5b,#6fd3a0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif}
+header{background:linear-gradient(135deg,#1E2156,#2E3383);color:#fff;padding:26px 0 20px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(4vw,16px)}
+h1{margin:0;font-size:30px}
+.sub{opacity:.85;font-size:15px}
+.drop{margin:20px 0;border:3px dashed var(--line);border-radius:18px;background:var(--paper);padding:28px;text-align:center;font-size:20px;font-weight:600;outline:none;min-height:150px;display:grid;place-items:center}
+.drop:focus{border-color:var(--hl)}
+.drop.busy{border-style:solid;border-color:var(--hl)}
+label{font-size:14px;color:var(--muted)}
+input{font:15px Lexend,sans-serif;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{width:100%;min-height:120px;font:14px/1.5 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);padding:10px;background:var(--bg);color:var(--ink)}
+button{font:600 15px Lexend,sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:0;background:var(--hl);color:#fff;cursor:pointer;margin-top:8px}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--paper);white-space:pre-wrap}
+.ok{color:var(--ok);font-weight:700}.err{color:var(--red);font-weight:700}
+details{margin:18px 0;color:var(--muted)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Messenger beolvasás</h1><div class="sub">A könyvjelző a vágólapra tette az üzeneteket. Nyomj <b>Cmd+V</b>-t (vagy Ctrl+V).</div></div></header>
+<main class="wrap">
+  <div id="kulcsDoboz" class="hide">
+    <p><label for="kulcs">Admin kulcs (egyszer kell megadni: Táblázat → Bagel menü → Messenger admin kulcs)</label>
+    <input id="kulcs" autocomplete="off" spellcheck="false"></p>
+  </div>
+  <div id="drop" class="drop" tabindex="0" contenteditable="true" aria-label="Ide illeszd be: Cmd+V">Kattints ide, és nyomj Cmd+V-t</div>
+  <div id="eredmeny"></div>
+  <details><summary>Kézi beillesztés (pl. telefonról kimásolt szöveg)</summary>
+    <textarea id="kezi" placeholder="Másold ide a chat szövegét. Az üzeneteket üres sor válassza el."></textarea>
+    <button id="kuld">Beolvasás</button>
+  </details>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const KK = 'bagelAdminKulcs';
+let kulcs = '';
+try { kulcs = localStorage.getItem(KK) || ''; } catch (e) {}
+if (!kulcs) $('kulcsDoboz').classList.remove('hide');
+$('kulcs').addEventListener('change', e => { kulcs = e.target.value.trim(); try { localStorage.setItem(KK, kulcs); } catch (_) {} });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function kuld(szoveg) {
+  if (!kulcs) { $('kulcsDoboz').classList.remove('hide'); $('kulcs').focus(); $('eredmeny').innerHTML = '<p class="err">Előbb add meg az admin kulcsot, aztán illeszd be újra.</p>'; return; }
+  $('drop').classList.add('busy'); $('drop').textContent = 'Claude elemzi… (10–60 mp)';
+  $('eredmeny').innerHTML = '';
+  google.script.run
+    .withSuccessHandler(r => {
+      $('drop').classList.remove('busy'); $('drop').textContent = 'Kész. Újabb beolvasáshoz illeszd be ide.';
+      if (r.hiba) {
+        $('eredmeny').innerHTML = `<p class="err">${esc(r.hiba)}</p>`;
+        if (/kulcs/.test(r.hiba)) { try { localStorage.removeItem(KK); } catch (_) {} kulcs = ''; $('kulcsDoboz').classList.remove('hide'); }
+        return;
+      }
+      let h = `<p class="ok">${r.uj} új üzenet feldolgozva, ${r.tetelek.length} javaslat került a táblázatba jóváhagyásra.</p>`;
+      if (r.megjegyzes) h = `<p class="ok">${esc(r.megjegyzes)}</p>`;
+      h += r.tetelek.map(t => `<div class="card">${esc(t)}</div>`).join('');
+      if (r.kihagyva && r.kihagyva.length) h += `<details><summary>Kihagyva (${r.kihagyva.length})</summary>${r.kihagyva.map(x => `<div class="card">${esc(x)}</div>`).join('')}</details>`;
+      $('eredmeny').innerHTML = h;
+    })
+    .withFailureHandler(e => { $('drop').classList.remove('busy'); $('drop').textContent = 'Hiba. Próbáld újra.'; $('eredmeny').innerHTML = `<p class="err">${esc(e.message || e)}</p>`; })
+    .messengerBeolvas(kulcs, szoveg);
+}
+
+$('drop').addEventListener('paste', e => {
+  e.preventDefault();
+  const t = (e.clipboardData || window.clipboardData).getData('text');
+  if (t && t.trim()) kuld(t);
+});
+$('drop').addEventListener('keydown', e => { if (!(e.metaKey || e.ctrlKey)) e.preventDefault(); });
+$('kuld').addEventListener('click', () => { const t = $('kezi').value; if (t.trim()) kuld(t); });
+$('drop').focus();
+</script>
+</body>
+</html>

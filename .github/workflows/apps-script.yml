@@ -53,7 +53,7 @@ jobs:
       - name: Repo kódjának bemásolása és feltöltés
         if: steps.check.outputs.skip != '1'
         run: |
-          cp apps-script/Code.gs apps-script/oldal.html /tmp/gas/
+          cp apps-script/*.gs apps-script/*.html /tmp/gas/
           cd /tmp/gas
           clasp push --force
       - name: Új verzió a meglévő telepítésre

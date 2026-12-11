@@ -47,7 +47,7 @@ h1{font-size:clamp(44px,8vw,84px);line-height:1;letter-spacing:-.03em;margin:18p
 .szam b{display:block;font-size:clamp(30px,4vw,40px);line-height:1.1;letter-spacing:-.02em;background:linear-gradient(90deg,var(--indigo),var(--leaf));-webkit-background-clip:text;background-clip:text;color:transparent}
 @media(prefers-color-scheme:dark){.szam b{background:linear-gradient(90deg,#9fa6ff,var(--leaf));-webkit-background-clip:text;background-clip:text}}
 .szam span{color:var(--muted);font-size:15px}
-section{padding:72px 0 8px}
+section{padding:64px 0 24px}
 h2{font-size:clamp(26px,3.4vw,34px);letter-spacing:-.02em;margin:0 0 8px}
 .al{color:var(--muted);margin:0 0 28px;max-width:60ch}
 /* szolgáltatások */
@@ -80,28 +80,44 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 .szulo i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--hl),var(--indigo));color:#fff;font-style:normal;font-size:11px;font-weight:700}
 @media(max-width:760px){.szamok{grid-template-columns:1fr}.racs,.ket{grid-template-columns:1fr}.hero{padding:120px 0 100px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.szulo{transition:none}}
+.bagel{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;color:#F5D9A6;transition:transform .2s ease,background .15s}
+.bagel:hover{background:rgba(255,255,255,.1);transform:rotate(-12deg)}
+.bagel:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.jobb{display:flex;align-items:center;gap:10px}
+.palya li.most h3{color:var(--leaf)}
+.elerheto{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 <div class="top"><div class="wrap">
   <a class="mono" href="#" aria-label="Rapp Dániel">RD</a>
-  <div class="nyelv" role="group" aria-label="Nyelv / Language">
-    <button type="button" data-l="hu" aria-pressed="true">HU</button>
-    <button type="button" data-l="en" aria-pressed="false">EN</button>
+  <div class="jobb">
+    <a class="bagel" href="/bagel/" title="Bagel" aria-label="Bagel – szülői oldal">
+      <svg width="30" height="30" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M24.5 7.5c9.8-.6 17.2 6.4 16.6 15.6-.5 9.4-8.4 17.6-17.8 17.3C13.6 40.1 6.6 32.7 7.2 23.6 7.8 14.4 15.1 8 24.5 7.5z"/>
+        <path d="M23.8 18.2c3.3-.3 6 2.4 5.8 5.6-.2 3.4-3 5.7-6.2 5.5-3.1-.2-5.4-2.7-5.1-5.7.3-3 2.4-5.2 5.5-5.4z"/>
+        <path d="M11.5 18.5c1.8-3.6 4.8-6 8.6-7" opacity=".55"/>
+        <path d="M15 30l1.4-.9M20.5 34.6l1.6-.3M30.5 33l1.1-1.2M35.2 24.8l.2-1.6M31.4 14.6l1.3.9M13.4 24.3l-.1-1.5M27.8 37.1l1.5-.5" stroke-width="2.6"/>
+      </svg>
+    </a>
+    <div class="nyelv" role="group" aria-label="Nyelv / Language">
+      <button type="button" data-l="hu" aria-pressed="true">HU</button>
+      <button type="button" data-l="en" aria-pressed="false">EN</button>
+    </div>
   </div>
 </div></div>
 
 <header class="hero">
   <div class="wrap">
     <span class="eyebrow"><span lang="hu">Megújuló energia · Budapest</span><span lang="en">Renewable energy · Budapest</span></span>
-    <h1>Rapp Dániel</h1>
+    <h1><span lang="hu">Rapp Dániel</span><span lang="en">Dániel Rapp</span></h1>
     <p class="lead">
-      <span lang="hu">Nap-, szél- és tárolóprojektek fejlesztése Magyarországon, a zöldmezős engedélyezéstől a befektetői kiszállásig.</span>
-      <span lang="en">Developing solar, wind and storage projects in Hungary, from greenfield permitting to investor exit.</span>
+      <span lang="hu">Nap-, szél- és tárolóprojektek fejlesztése Magyarországon, a zöldmezős engedélyezéstől a befektetői kiszállásig. Több mint 150 MW megvalósított projekt.</span>
+      <span lang="en">Developing solar, wind and storage projects in Hungary, from greenfield permitting to investor exit. 150+ MW delivered.</span>
     </p>
     <div class="tags">
       <span lang="hu">Engedélyezés</span><span lang="en">Permitting</span>
-      <span lang="hu">Hálózati csatlakozás (DSO/TSO)</span><span lang="en">Grid connection (DSO/TSO)</span>
+      <span lang="hu">Hálózati csatlakozás</span><span lang="en">Grid connection</span>
       <span lang="hu">Tranzakciók</span><span lang="en">Asset transactions</span>
       <span>BESS</span>
     </div>
@@ -110,53 +126,20 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.05c.53-1 1.83-2.05 3.77-2.05C20.6 8.65 21 11.2 21 14.3V21h-4v-5.9c0-1.4-.03-3.2-1.95-3.2-1.95 0-2.25 1.52-2.25 3.1V21H9z"/></svg>
         LinkedIn
       </a>
-      <a class="btn mas" href="#kapcsolat"><span lang="hu">Kapcsolat</span><span lang="en">Contact</span></a>
     </div>
   </div>
 </header>
 
 <main>
   <div class="wrap">
-    <div class="szamok">
-      <div class="szam"><b>150+ MW</b><span lang="hu">megújulóenergia-projekt fejlesztve és átadva</span><span lang="en">of renewable projects developed and delivered</span></div>
-      <div class="szam"><b>50 MWac</b><span lang="hu">Ballószög naperőmű – sikeres értékesítés a MOL-nak</span><span lang="en">Ballószög PV – successful divestment to MOL</span></div>
-      <div class="szam"><b>100+ MW</b><span lang="hu">portfólió KÁT/METÁR rendszerben</span><span lang="en">portfolio under KÁT/METÁR schemes</span></div>
-    </div>
-
-    <section id="miben">
-      <h2><span lang="hu">Miben segítek</span><span lang="en">How I help</span></h2>
-      <p class="al"><span lang="hu">Független tanácsadóként hazai és nemzetközi fejlesztőket és befektetőket támogatok a magyar megújulóenergia-piacon, ahol a szabályozási mélység és a helyi kapcsolatok döntik el, hogy egy projekt halad vagy elakad.</span><span lang="en">As an independent consultant I support international and domestic developers and investors in the Hungarian renewables market, where regulatory depth and local relationships decide whether a project moves or stalls.</span></p>
-      <div class="racs">
-        <div class="kartya">
-          <div class="ik" style="background:linear-gradient(135deg,var(--indigo),var(--hl))"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg></div>
-          <h3><span lang="hu">Engedélyezés és területrendezés</span><span lang="en">Permitting and zoning</span></h3>
-          <p><span lang="hu">Települési és regionális tervezési eljárások, hatósági engedélyek (MAVIR, MEKH, HEA), helyi érintettek bevonása.</span><span lang="en">Municipal and regional planning procedures, regulatory approvals (MAVIR, MEKH, HEA), local stakeholder engagement.</span></p>
-        </div>
-        <div class="kartya">
-          <div class="ik" style="background:linear-gradient(135deg,var(--indigo),var(--leaf))"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg></div>
-          <h3><span lang="hu">Telek és hálózat</span><span lang="en">Land and grid</span></h3>
-          <p><span lang="hu">Területbiztosítás, hálózati csatlakozási stratégia, egyeztetés az elosztó- és átviteli rendszerirányítóval.</span><span lang="en">Site securing, grid connection strategy and DSO/TSO coordination.</span></p>
-        </div>
-        <div class="kartya">
-          <div class="ik" style="background:linear-gradient(135deg,#1b7f8a,var(--leaf))"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12v10"/><path d="M12 12L4.5 8"/><path d="M12 12l7.5-4"/><path d="M12 12V3"/><circle cx="12" cy="12" r="1.5"/></svg></div>
-          <h3><span lang="hu">Szélenergia</span><span lang="en">Wind</span></h3>
-          <p><span lang="hu">Projektelőkészítés a magyar kapacitástenderre.</span><span lang="en">Project preparation for the Hungarian capacity tender.</span></p>
-        </div>
-        <div class="kartya">
-          <div class="ik" style="background:linear-gradient(135deg,#d98a1c,var(--sun))"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div>
-          <h3><span lang="hu">Nap és tárolás</span><span lang="en">Solar and storage</span></h3>
-          <p><span lang="hu">Meglévő naperőmű-projektek újraengedélyezése és hibridizálása, BESS-fejlesztés, projektfinanszírozás.</span><span lang="en">Re-permitting and hybridisation of existing PV projects, BESS development, project finance.</span></p>
-        </div>
-      </div>
-    </section>
-
     <section id="palya">
       <div class="ket">
         <div>
           <h2><span lang="hu">Szakmai út</span><span lang="en">Experience</span></h2>
           <p class="al"><span lang="hu">Projektmenedzsmenttől a teljes fejlesztési életciklusig.</span><span lang="en">From project management to the full development lifecycle.</span></p>
           <ol class="palya">
-            <li class="most"><span class="ido"><span lang="hu">2026 május –</span><span lang="en">May 2026 –</span></span><h3><span lang="hu">Független megújulóenergia-tanácsadó</span><span lang="en">Independent Renewable Energy Consultant</span></h3><p><span lang="hu">Nap, szél és tárolás – fejlesztők és befektetők támogatása.</span><span lang="en">Solar, wind and storage advisory for developers and investors.</span></p></li>
+            <li class="most"><span class="ido"><span lang="hu">2026 –</span><span lang="en">2026 –</span></span><h3><span lang="hu">Jelenlegi pozíció</span><span lang="en">Current role</span></h3><p><span lang="hu">Megújuló energia – részletek hamarosan.</span><span lang="en">Renewable energy – details coming soon.</span></p></li>
+            <li><span class="ido">2026</span><h3><span lang="hu">Független megújulóenergia-tanácsadó</span><span lang="en">Independent Renewable Energy Consultant</span></h3><p><span lang="hu">Nap, szél és tárolás – fejlesztők és befektetők támogatása.</span><span lang="en">Solar, wind and storage advisory for developers and investors.</span></p></li>
             <li><span class="ido">2023 – 2026</span><h3>ib vogt GmbH</h3><p>Project Development Manager</p></li>
             <li><span class="ido">2021 – 2023</span><h3>Emeren Group</h3><p>Commercial and Technical Project Manager</p></li>
             <li><span class="ido">2020 – 2021</span><h3>ASTRASUN Solar</h3><p>Project Manager</p></li>
@@ -173,21 +156,12 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
         </div>
       </div>
     </section>
-
-    <div class="kapcs" id="kapcsolat">
-      <h2><span lang="hu">Beszéljünk a projektjéről</span><span lang="en">Let's talk about your project</span></h2>
-      <p><span lang="hu">Fejlesztés, engedélyezés vagy tranzakció Magyarországon? Írjon LinkedInen vagy emailben.</span><span lang="en">Developing, permitting or transacting in Hungary? Reach out on LinkedIn or by email.</span></p>
-      <div class="cta" style="margin-top:0">
-        <a class="btn fo" href="https://www.linkedin.com/in/rappdaniel/" target="_blank" rel="noopener">LinkedIn</a>
-        <button class="btn mas" type="button" id="email"><span lang="hu">Email cím megjelenítése</span><span lang="en">Show email address</span></button>
-      </div>
-    </div>
   </div>
 </main>
 
 <footer><div class="wrap">
-  <span>© <span id="y">2026</span> Rapp Dániel</span>
-  <a class="szulo" href="/bagel/"><i>B</i><span lang="hu">Bagel szülői oldal</span><span lang="en">Bagel parents' page</span></a>
+  <span>© <span id="y">2026</span> <span lang="hu">Rapp Dániel</span><span lang="en">Dániel Rapp</span></span>
+  <span class="elerheto"><span lang="hu">Elérhetőség:</span><span lang="en">Contact:</span> <a href="https://www.linkedin.com/in/rappdaniel/" target="_blank" rel="noopener">LinkedIn</a></span>
 </div></footer>
 
 <script>
@@ -196,6 +170,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   function allit(l){
     document.documentElement.setAttribute('data-l',l);
     document.documentElement.lang=l;
+    document.title=l==='en'?'Dániel Rapp – renewable energy project development':'Rapp Dániel – megújulóenergia-projektfejlesztés';
     gombok.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.l===l));});
     try{localStorage.setItem('nyelv',l);}catch(e){}
   }
@@ -203,14 +178,6 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   allit(mentett||((navigator.language||'hu').toLowerCase().indexOf('hu')===0?'hu':'en'));
   gombok.forEach(function(b){b.addEventListener('click',function(){allit(b.dataset.l);});});
   document.getElementById('y').textContent=new Date().getFullYear();
-  // Az email cím nincs a forrásban olvasható formában; csak kattintásra áll össze.
-  var e=document.getElementById('email');
-  e.addEventListener('click',function(){
-    if(e.tagName==='A')return;
-    var c=atob('bW9jLmxpYW1nQGxlaW5hZC5wcGFy').split('').reverse().join('');
-    var a=document.createElement('a');a.className=e.className;a.id='email';a.href='mailto:'+c;a.textContent=c;
-    e.replaceWith(a);
-  });
 })();
 </script>
 </body>

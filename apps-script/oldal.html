@@ -117,6 +117,15 @@ window.onerror = function (msg, src, sor, oszlop) {
 <script>
 {
 const DATA = JSON.parse(document.getElementById('data').textContent);
+// rappdaniel.hu/bagel: ugyanez az oldal statikusan; a szerverhívások fetch-csel mennek az Apps Script doPost-jára.
+if (DATA.api && typeof google === 'undefined') {
+  const hiv = (fn, arg, ok, hiba) => fetch(DATA.api, { method: 'POST', body: JSON.stringify({ fn, arg }), credentials: 'omit' })
+    .then(r => r.json()).then(ok, hiba);
+  const lanc = (ok = () => {}, hiba = () => {}) => ({
+    withSuccessHandler: f => lanc(f, hiba), withFailureHandler: f => lanc(ok, f),
+    belepes: x => hiv('belepes', x, ok, hiba), adatok: x => hiv('adatok', x, ok, hiba) });
+  window.google = { script: { run: lanc() } };
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const HO = ['jan','febr','márc','ápr','máj','jún','júl','aug','szept','okt','nov','dec'];
 const NAP = ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'];

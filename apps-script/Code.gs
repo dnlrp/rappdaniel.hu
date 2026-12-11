@@ -594,6 +594,19 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
 }
 
+/** rappdaniel.hu/bagel (statikus oldal) hívja fetch-csel, text/plain JSON törzzsel: { fn, arg }.
+ *  Csak a belépés és az adatlekérés érhető el így; mindkettő ugyanazt a jelszó-/jegyellenőrzést használja. */
+function doPost(e) {
+  let v;
+  try {
+    const k = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (k.fn === 'belepes') v = belepes(String(k.arg || ''));
+    else if (k.fn === 'adatok') v = adatok(String(k.arg || ''));
+    else v = { hiba: 'Ismeretlen kérés.' };
+  } catch (err) { v = { hiba: 'Hibás kérés.' }; }
+  return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);
+}
+
 /** A táblázat menüjéből: Bagel → Új szülői jelszó. A régi jelszó és minden bejelentkezés azonnal érvénytelen. */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu(CONFIG.osztaly).addItem('Új szülői jelszó…', 'ujJelszo')

@@ -586,13 +586,21 @@ function doGet(e) {
     return HtmlService.createHtmlOutputFromFile('messenger').setTitle(`${CONFIG.osztaly} – Messenger beolvasás`)
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   }
-  const html = HtmlService.createHtmlOutputFromFile('oldal').getContent()
-    .replace('__DATA__', JSON.stringify({ mode: 'apps', locked: true, class_name: CONFIG.osztaly }).replace(/</g, '\\u003c'));
-  return HtmlService.createHtmlOutput(html)
-    .setTitle(`${CONFIG.osztaly} – mi van?`)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+  // A szülői felület új helye: rappdaniel.hu/bagel (statikus oldal, adatok a doPost-on át).
+  // Az Apps Script iframe-ből automatikus átirányítás nem mindig engedett, ezért gomb is van (target=_top).
+  return HtmlService.createHtmlOutput(UJ_CIM_OLDAL_)
+    .setTitle(`${CONFIG.osztaly} – új cím`)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
+
+const UJ_CIM_OLDAL_ = '<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8">' +
+  '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;font:17px/1.6 system-ui,sans-serif;' +
+  'background:linear-gradient(135deg,#1E2156,#2E3383);color:#fff}a{display:inline-block;margin-top:16px;font-weight:700;padding:14px 24px;' +
+  'border-radius:14px;background:#fff;color:#1E2156;text-decoration:none}p{opacity:.85;margin:6px 0 0}</style></head><body><main>' +
+  '<h1 style="margin:0;font-size:26px">Új címre költöztünk</h1><p>A szülői oldal mostantól itt érhető el: <b>rappdaniel.hu/bagel</b></p>' +
+  '<a href="https://rappdaniel.hu/bagel/" target="_top">Tovább az új oldalra →</a>' +
+  '<p style="font-size:14px;margin-top:14px">Az új címen egyszer újra be kell írni a szülői jelszót.</p></main>' +
+  '<script>try{window.top.location.href="https:"+"/"+"/rappdaniel.hu/bagel/";}catch(e){}</script></body></html>';
 
 /** rappdaniel.hu/bagel (statikus oldal) hívja fetch-csel, text/plain JSON törzzsel: { fn, arg }.
  *  Csak a belépés és az adatlekérés érhető el így; mindkettő ugyanazt a jelszó-/jegyellenőrzést használja. */

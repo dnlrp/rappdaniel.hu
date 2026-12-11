@@ -84,7 +84,12 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 .bagel:hover{background:rgba(255,255,255,.1);transform:rotate(-12deg)}
 .bagel:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .jobb{display:flex;align-items:center;gap:10px}
-.palya li.most h3{color:var(--leaf)}
+.egy{max-width:640px}
+.palya li.most::before{animation:pulz 2.4s ease-out infinite}
+@keyframes pulz{0%{box-shadow:0 0 0 0 rgba(34,176,125,.45)}70%{box-shadow:0 0 0 12px rgba(34,176,125,0)}100%{box-shadow:0 0 0 0 rgba(34,176,125,0)}}
+.palya .sav{display:block;margin-top:8px;height:10px;width:min(260px,70%);border-radius:999px;background:linear-gradient(90deg,var(--leaf),rgba(34,176,125,.15) 60%,transparent);background-size:200% 100%;animation:sav 3s ease-in-out infinite}
+@keyframes sav{0%,100%{background-position:0 0;opacity:.9}50%{background-position:40% 0;opacity:.6}}
+@media(prefers-reduced-motion:reduce){.palya li.most::before,.palya .sav{animation:none}}
 .elerheto{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 </style>
 </head>
@@ -133,26 +138,18 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 <main>
   <div class="wrap">
     <section id="palya">
-      <div class="ket">
+      <div class="egy">
         <div>
           <h2><span lang="hu">Szakmai út</span><span lang="en">Experience</span></h2>
           <p class="al"><span lang="hu">Projektmenedzsmenttől a teljes fejlesztési életciklusig.</span><span lang="en">From project management to the full development lifecycle.</span></p>
           <ol class="palya">
-            <li class="most"><span class="ido"><span lang="hu">2026 –</span><span lang="en">2026 –</span></span><h3><span lang="hu">Jelenlegi pozíció</span><span lang="en">Current role</span></h3><p><span lang="hu">Megújuló energia – részletek hamarosan.</span><span lang="en">Renewable energy – details coming soon.</span></p></li>
+            <li class="most" aria-label="2026 –"><span class="ido">2026 –</span><span class="sav" aria-hidden="true"></span></li>
             <li><span class="ido">2026</span><h3><span lang="hu">Független megújulóenergia-tanácsadó</span><span lang="en">Independent Renewable Energy Consultant</span></h3><p><span lang="hu">Nap, szél és tárolás – fejlesztők és befektetők támogatása.</span><span lang="en">Solar, wind and storage advisory for developers and investors.</span></p></li>
             <li><span class="ido">2023 – 2026</span><h3>ib vogt GmbH</h3><p>Project Development Manager</p></li>
             <li><span class="ido">2021 – 2023</span><h3>Emeren Group</h3><p>Commercial and Technical Project Manager</p></li>
             <li><span class="ido">2020 – 2021</span><h3>ASTRASUN Solar</h3><p>Project Manager</p></li>
             <li><span class="ido">2011 – 2020</span><h3><span lang="hu">Korábban</span><span lang="en">Earlier</span></h3><p><span lang="hu">Century Group (projekt- és adminisztratív vezető), Central European University (programmenedzser).</span><span lang="en">Century Group (project and administrative manager), Central European University (program manager).</span></p></li>
           </ol>
-        </div>
-        <div>
-          <h2><span lang="hu">Háttér</span><span lang="en">Background</span></h2>
-          <ul class="lista" style="margin-top:20px">
-            <li><span lang="hu">Környezetmérnök (BSc)</span><span lang="en">Environmental Engineering (BSc)</span><small><span lang="hu">Óbudai Egyetem</span><span lang="en">Óbuda University</span></small></li>
-            <li><span lang="hu">Környezetközpontú irányítási rendszer belső auditor</span><span lang="en">Environmental Management System Internal Auditor</span><small>TÜV</small></li>
-            <li><span lang="hu">Nyelvek</span><span lang="en">Languages</span><small><span lang="hu">magyar (anyanyelv), angol (munkanyelv), német és francia (alap)</span><span lang="en">Hungarian (native), English (professional), German and French (elementary)</span></small></li>
-          </ul>
         </div>
       </div>
     </section>

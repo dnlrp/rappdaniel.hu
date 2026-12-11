@@ -856,7 +856,7 @@ const msgHash_ = t => Utilities.base64Encode(Utilities.computeDigest(Utilities.D
 function messengerBeolvas(kulcs, szoveg) {
   const k = PropertiesService.getScriptProperties().getProperty('ADMIN_KULCS');
   if (!k || typeof kulcs !== 'string' || !egyezik_(kulcs.trim(), k)) { Utilities.sleep(800); return { hiba: 'Hibás admin kulcs.' }; }
-  szoveg = String(szoveg || '').slice(0, 60000);
+  szoveg = String(szoveg || '').slice(0, 800000);
   let csomag = null;
   try { const j = JSON.parse(szoveg); if (j && j.bagel === 'messenger' && Array.isArray(j.sorok)) csomag = j; } catch (e) { /* sima szöveg */ }
   const sorok = (csomag ? csomag.sorok : szoveg.split(/\n\s*\n/)).map(x => String(x).trim()).filter(Boolean);
@@ -872,13 +872,29 @@ function messengerBeolvas(kulcs, szoveg) {
     const fej = `Forrás típusa: kezi bemasolas (szülői Messenger-csoport${csomag && csomag.csoport ? ': ' + csomag.csoport : ''})\n` +
       `Dátum: ${most}\nMegjegyzés: chatüzenetek időrendben, a sorok elején/végén a Messenger időbélyegei és nevek lehetnek. ` +
       `Csak a konkrét programot, befizetést, teendőt, határidőt vedd fel; a csevegést, köszönömöt, kérdést válasz nélkül hagyd ki.`;
-    const res = kinyer_(`${fej}\n\n${ujak.join('\n---\n')}`);
+    // Darabolás: egy modellhívás legfeljebb ~25 000 karakter; egy futásban legfeljebb 4 darab (Apps Script 6 perces korlát).
+    // A fel nem dolgozott sorok nem kerülnek a "látott" lapra, így a következő beillesztés folytatja.
+    const darabok = []; let akt = [], hossz = 0;
+    for (const x of ujak) {
+      if (akt.length && hossz + x.length > 25000) { darabok.push(akt); akt = []; hossz = 0; }
+      akt.push(x); hossz += x.length + 5;
+    }
+    if (akt.length) darabok.push(akt);
     const forras = `${most} Messenger`;
-    const beirt = res.items.filter(it => sorBeir_(it, forras) !== false);
-    const ido = new Date();
-    sh.getRange(sh.getLastRow() + 1, 1, ujak.length, 2).setValues(ujak.map(x => [msgHash_(x), ido]));
-    if (sh.getLastRow() > 5000) sh.deleteRows(1, sh.getLastRow() - 5000);
-    const regiek = res.items.filter(it => !beirt.includes(it)).map(it => `Kezdő dátum előtti: ${it.date} ${it.title}`);
-    return { uj: ujak.length, tetelek: beirt.map(sorSzoveg_), kihagyva: (res.ignored || []).concat(regiek) };
+    const beirtOssz = [], kihagyva = [];
+    let kesz = 0;
+    for (const d of darabok.slice(0, 4)) {
+      const res = kinyer_(`${fej}\n\n${d.join('\n---\n')}`);
+      const beirt = res.items.filter(it => sorBeir_(it, forras) !== false);
+      beirtOssz.push(...beirt);
+      kihagyva.push(...(res.ignored || []), ...res.items.filter(it => !beirt.includes(it)).map(it => `Kezdő dátum előtti: ${it.date} ${it.title}`));
+      const ido = new Date();
+      sh.getRange(sh.getLastRow() + 1, 1, d.length, 2).setValues(d.map(x => [msgHash_(x), ido]));
+      kesz += d.length;
+    }
+    if (sh.getLastRow() > 20000) sh.deleteRows(1, sh.getLastRow() - 20000);
+    const maradt = ujak.length - kesz;
+    return { uj: kesz, maradt, tetelek: beirtOssz.map(sorSzoveg_), kihagyva,
+      folytasd: maradt ? `Még ${maradt} üzenet maradt. Illeszd be újra ugyanazt (Cmd+V), a már feldolgozottakat kihagyom.` : '' };
   } finally { lock.releaseLock(); }
 }

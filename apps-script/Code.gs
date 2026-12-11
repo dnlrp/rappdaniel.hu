@@ -122,7 +122,10 @@ function feldolgozBeerkezett() {
         const szoveg = `Forrás típusa: ${forras}\nFeladó: ${l.from}\nDátum: ${datumSzoveg}\nTárgy: ${l.subject}\n\n${idezetNelkul_(l.body)}`;
         try {
           const res = kinyer_(szoveg);
-          res.items.forEach(it => { sorBeir_(it, `${datumSzoveg} ${l.subject}`); osszefoglalo.push(sorSzoveg_(it)); });
+          res.items.forEach(it => {
+            if (sorBeir_(it, `${datumSzoveg} ${l.subject}`) === false) osszefoglalo.push(`[KIHAGYVA, kezdő dátum előtti] ${it.date} ${it.title}`);
+            else osszefoglalo.push(sorSzoveg_(it));
+          });
           res.ignored.forEach(x => osszefoglalo.push('[KIHAGYVA] ' + x));
           latott.add(l.id);
           latottMent_(latott);                  // menet közben mentünk, hogy időtúllépésnél se fusson le kétszer
@@ -344,6 +347,7 @@ A keres tételnél date = a levél napja, end_date = null (amíg vissza nem vonj
 Szabályok:
 - Csak azt írd ki, ami a szövegben áll. Pontatlan időt ("3-4. óra", "első két tanóra") a details mezőbe írd, a time maradjon null.
 - Az évszámot és a relatív napokat ("pénteken", "holnap") a levél dátumából számold ki.
+  Ha a szövegben nincs évszám, a levél dátumához legközelebbi, a tanévbe (szeptember–augusztus) eső évet válaszd; tavalyi évet soha ne adj meg, ha a levél idei.
 - A kezdő dátum előtti eseményeket hagyd ki (ignored). Az ennél későbbi, de már elmúlt eseményeket VEDD FEL (a honlap "volt már" részébe kerülnek).
 - Iskolai körlevélből csak azt vedd fel, ami erre az osztályra/évfolyamra vagy minden diákra/szülőre vonatkozik
   (pl. szünet, parkolás, biztonsági gyakorlat, iskolai vásár). Ami más évfolyamnak, felső tagozatnak, gimnáziumnak,
@@ -390,7 +394,20 @@ function kinyer_(szoveg) {
   return JSON.parse(text);
 }
 
+/** Évszám-ellenőrzés: kezdő dátum előtti (pl. tavalyi) tételt nem veszünk fel; ami túl messze van a jövőben, gyanús. */
+function datumRendben_(it) {
+  const veg = it.end_date || it.date;
+  if (veg && veg < CONFIG.kezdoDatum) return false;   // teljesen a kezdő dátum előtt: kihagyjuk
+  const maxDatum = Utilities.formatDate(new Date(Date.now() + 400 * 864e5), 'Europe/Budapest', 'yyyy-MM-dd');
+  if (it.date && it.date > maxDatum) {
+    it.confidence = 'alacsony';
+    it.details = `[ELLENŐRIZD AZ ÉVET] ${it.details || ''}`.trim();
+  }
+  return true;
+}
+
 function sorBeir_(it, forras) {
+  if (!datumRendben_(it)) return false;
   const sh = SpreadsheetApp.getActive().getSheetByName(LAP);
   const ids = new Set(tetelek_().map(t => t.id));
   let id = it.id, n = 2;
@@ -857,10 +874,11 @@ function messengerBeolvas(kulcs, szoveg) {
       `Csak a konkrét programot, befizetést, teendőt, határidőt vedd fel; a csevegést, köszönömöt, kérdést válasz nélkül hagyd ki.`;
     const res = kinyer_(`${fej}\n\n${ujak.join('\n---\n')}`);
     const forras = `${most} Messenger`;
-    res.items.forEach(it => sorBeir_(it, forras));
+    const beirt = res.items.filter(it => sorBeir_(it, forras) !== false);
     const ido = new Date();
     sh.getRange(sh.getLastRow() + 1, 1, ujak.length, 2).setValues(ujak.map(x => [msgHash_(x), ido]));
     if (sh.getLastRow() > 5000) sh.deleteRows(1, sh.getLastRow() - 5000);
-    return { uj: ujak.length, tetelek: res.items.map(sorSzoveg_), kihagyva: res.ignored || [] };
+    const regiek = res.items.filter(it => !beirt.includes(it)).map(it => `Kezdő dátum előtti: ${it.date} ${it.title}`);
+    return { uj: ujak.length, tetelek: beirt.map(sorSzoveg_), kihagyva: (res.ignored || []).concat(regiek) };
   } finally { lock.releaseLock(); }
 }

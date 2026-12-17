@@ -52,8 +52,25 @@ const ALLAPOTOK = ['javaslat', 'jóváhagyva', 'lezárva', 'elvetve', 'lecserél
 const CSALADOK = 'Családok';      // A oszlop: család (pl. gyerek becenév), B: megjegyzés
 const BEFIZ = 'Befizetések';      // sor = család, oszlop = befizetési tétel, pipa = megjött
 
-/** Egyszer futtasd le kézzel: létrehozza a lapot, a naptárat és az óránkénti időzítőket. */
+/* ---------------- Biztonság: belső függvények védelme ----------------
+ * A webalkalmazás (bárki, névtelenül is elérheti) HtmlService-oldalain a google.script.run a projekt
+ * MINDEN olyan függvényét meghívhatja, aminek a neve nem "_"-ra végződik – a böngésző konzoljából is.
+ * Ezért az időzítős és menüs függvények elején ellenőrizzük, honnan jött a hívás:
+ *  - óránkénti időzítő: valódi, ehhez a projekthez tartozó trigger-azonosító (kívülről nem kitalálható),
+ *  - táblázat menüje: csak ott érhető el a SpreadsheetApp.getUi().
+ * Kívülről nyitva csak: doGet, doPost, belepes, adatok (jelszó/jegy), messengerBeolvas (admin kulcs). */
+function csakBelso_(e) {
+  if (e && e.triggerUid) {
+    if (ScriptApp.getProjectTriggers().some(t => t.getUniqueId() === String(e.triggerUid))) return;
+  } else {
+    try { SpreadsheetApp.getUi(); return; } catch (err) { /* nem a táblázatból futott */ }
+  }
+  throw new Error('Tiltott hívás: ez a függvény csak időzítőből vagy a táblázat Bagel menüjéből futhat.');
+}
+
+/** Egyszer futtasd le (táblázat → Bagel menü → Beállítás): létrehozza a lapot, a naptárat és az óránkénti időzítőket. */
 function beallitas() {
+  csakBelso_();
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(LAP);
   if (!sh) sh = ss.insertSheet(LAP);
@@ -76,7 +93,8 @@ function beallitas() {
 
 /* ---------------- 1. Levelek feldolgozása ---------------- */
 
-function feldolgozBeerkezett() {
+function feldolgozBeerkezett(e) {
+  csakBelso_(e);
   if (typeof Gmail === 'undefined') {
     throw new Error('Hiányzik a Gmail speciális szolgáltatás: Apps Script → Szolgáltatások (+) → Gmail API → Hozzáadás. Enélkül a csatolt régi levelek kimaradnak.');
   }
@@ -468,7 +486,8 @@ function datum_(s, ido) {
   return new Date(y, m - 1, d, hh, mm);
 }
 
-function szinkronNaptar() {
+function szinkronNaptar(e) {
+  csakBelso_(e);
   // az Állapot legördülő mindig a friss listát kínálja (pl. „lezárva”)
   SpreadsheetApp.getActive().getSheetByName(LAP).getRange(2, 2, 1000, 1)
     .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(ALLAPOTOK, true).build());
@@ -565,7 +584,8 @@ function fizetesAllas_() {
 }
 
 /** Kinek kell még szólni: a te emailedbe megy, név szerint (a honlapra nem kerül). */
-function hianyzoBefizetesek() {
+function hianyzoBefizetesek(e) {
+  csakBelso_(e);
   const sh = SpreadsheetApp.getActive().getSheetByName(BEFIZ);
   const v = sh.getDataRange().getValues(), fej = v.shift();
   const sorok = fej.slice(1).map((id, k) => `${id}: ${v.filter(r => r[0] && r[k + 1] !== true).map(r => r[0]).join(', ') || 'mindenki fizetett'}`);
@@ -618,10 +638,14 @@ function doPost(e) {
 /** A táblázat menüjéből: Bagel → Új szülői jelszó. A régi jelszó és minden bejelentkezés azonnal érvénytelen. */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu(CONFIG.osztaly).addItem('Új szülői jelszó…', 'ujJelszo')
-    .addItem('Messenger admin kulcs…', 'messengerKulcs').addToUi();
+    .addItem('Messenger admin kulcs…', 'messengerKulcs').addSeparator()
+    .addItem('Levelek feldolgozása most', 'feldolgozBeerkezett').addItem('Naptár szinkron most', 'szinkronNaptar')
+    .addItem('Naptár-másolatok szinkron most', 'szinkronMasolatok').addItem('Hiányzó befizetések emailben', 'hianyzoBefizetesek')
+    .addSeparator().addItem('Beállítás (időzítők újra)', 'beallitas').addToUi();
 }
 
 function ujJelszo() {
+  csakBelso_();
   const ui = SpreadsheetApp.getUi();
   const r = ui.prompt('Új szülői jelszó', 'Legalább 10 karakter, pl. három szó: "kakaós bagel karácsony". A régi jelszó és minden belépés megszűnik.', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
@@ -820,7 +844,8 @@ function tukroz_(forras, cel, tol, ig, szuro, keret) {
 /** Óránként fut (az első kézi futtatás beállítja az időzítőt). Ha minden kész, csak olvas.
  *  Egy futás legfeljebb 60 naptárírást végez, így a Google korlátját nem lépi túl;
  *  a hiányzó eseményeket a következő órák pótolják, duplikáció nélkül. */
-function szinkronMasolatok() {
+function szinkronMasolatok(e) {
+  csakBelso_(e);
   const p = PropertiesService.getScriptProperties();
   if (p.getProperty('MASOLAT_IDOZITO') !== 'orankent') {
     ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'szinkronMasolatok')
@@ -855,6 +880,7 @@ const MSG_LATOTT = 'Messenger-látott';   // rejtett lap: A oszlop = sor-hash, B
 
 /** Táblázat menü: admin kulcs megjelenítése (első alkalommal létrehozza). */
 function messengerKulcs() {
+  csakBelso_();
   const p = PropertiesService.getScriptProperties();
   let k = p.getProperty('ADMIN_KULCS');
   if (!k) { k = Utilities.getUuid().replace(/-/g, ''); p.setProperty('ADMIN_KULCS', k); }

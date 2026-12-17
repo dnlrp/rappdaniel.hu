@@ -16,31 +16,42 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    env:
-      CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
-      SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
-      DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+    timeout-minutes: 15
+    # Biztonság: a secretek csak azokban a lépésekben látszanak, amelyeknek kellenek
+    # (az npm-telepítés és a GitHub-actionök nem kapják meg őket).
     steps:
       - name: Secretek ellenőrzése
         id: check
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
         run: |
           if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ] || [ -z "$DEPLOYMENT_ID" ]; then
             echo "::warning::Hiányzik a CLASPRC_JSON / SCRIPT_ID / DEPLOYMENT_ID secret, a telepítést kihagyom."
             echo "skip=1" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.check.outputs.skip != '1'
-      - uses: actions/setup-node@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: steps.check.outputs.skip != '1'
         with:
           node-version: 20
       - name: clasp telepítése és bejelentkezés
         if: steps.check.outputs.skip != '1'
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
         run: |
-          npm install -g @google/clasp@2.4.2
+          # --ignore-scripts: a csomagok telepítéskor nem futtathatnak saját kódot (a clasp-nak nem kell)
+          npm install -g --ignore-scripts @google/clasp@2.4.2
+          umask 077
           printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
       - name: Élő projekt letöltése (manifest + titkos.gs megmarad)
         if: steps.check.outputs.skip != '1'
+        env:
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
         run: |
           mkdir -p /tmp/gas && cd /tmp/gas
           printf '{"scriptId":"%s","rootDir":".","fileExtension":"gs"}' "$SCRIPT_ID" > .clasp.json
@@ -58,6 +69,8 @@ jobs:
           clasp push --force
       - name: Új verzió a meglévő telepítésre
         if: steps.check.outputs.skip != '1'
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
         run: |
           cd /tmp/gas
           clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "GitHub ${GITHUB_SHA::7}"

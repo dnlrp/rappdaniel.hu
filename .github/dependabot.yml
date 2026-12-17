@@ -1,0 +1,7 @@
+# A workflow-k actionjei commit-hash-re vannak rögzítve; a Dependabot havonta PR-t nyit, ha frissítés jött.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

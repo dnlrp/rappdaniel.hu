@@ -378,7 +378,7 @@
     panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">Működő szélerőmű · ${esc(p.megye)} megye ${biz(p.biz)}</div>
       <dl><dt>Teljesítmény</dt><dd>${szam(p.mw, 2)} MW</dd><dt>Tornyok</dt><dd>${p.db} db (átlag ${szam(p.mw / p.db, 2)} MW/db)</dd><dt>Üzembe helyezés</dt><dd>${p.ev}</dd>
       ${szelSor(t[0], t[1])}</dl>
-      <p class="megj">Részesedés a parklista 329,1 MW-jából: <b>${szam(p.mw / 329.1 * 100)}%</b>.</p>
+      <p class="megj">Részesedés az MSZÉT-féle 329,3 MW-os összesből: <b>${szam(p.mw / 329.3 * 100)}%</b>.</p>${p.m ? `<p class="megj">${esc(p.m)}</p>` : ''}
       <p class="megj kicsi" style="color:var(--halk)">Hely: ${t[3]}° É, ${t[2]}° K (a település közepe). A szélsebesség hosszú távú modellezett átlag, nem mérés.</p>` + forrasHTML([...p.f, 'gwa']));
   }
   function engPanel(p, o) {
@@ -414,13 +414,13 @@
   const orszSzel = SZEL.filter(Boolean).reduce((a, b) => a + b, 0) / SZEL.filter(Boolean).length / 10;
   const OLDALAK = [
     ['Helyzetkép', `<h2>Helyzetkép</h2>
-      <p>${biz('B')} Magyarországon <b>325 MW</b> szélerőmű működik (MAVIR), 31 parkban, 172 toronnyal. 2011 óta nem épült új park. 2025-ben a szél <b>0,56 TWh</b>-t, a hazai nettó áramtermelés <b>1,5%</b>-át adta; a flotta kihasználtsága 19,6% volt.</p>
-      <p>${biz('B')} A koncentráció a térképen is látszik: a parklista ${szam(parkSum)} MW-jából ${szam(nyugat)} MW (${szam(nyugat / parkSum * 100, 0)}%) Győr-Moson-Sopron, Komárom-Esztergom és Vas megyében áll.</p>
+      <p>${biz('B')} Magyarországon kb. <b>325 MW</b> szélerőmű működik (Energiaklub: 325, Világgazdaság: 323,3 MW), az MSZÉT 2011-es összesítése szerint 172 toronnyal (településenként 31 helyszín). 2011 óta nem épült új park. 2025-ben a szél a hazai áramtermelés <b>1,7%</b>-át adta (Electricity Maps) ${biz('V')}.</p>
+      <p>${biz('B')} A koncentráció a térképen is látszik: a településenkénti lista ${szam(parkSum)} MW-jából ${szam(nyugat)} MW (${szam(nyugat / parkSum * 100, 0)}%) Győr-Moson-Sopron, Komárom-Esztergom és Vas megyében áll.</p>
       <h4>Miért állt meg?</h4>
       <ul>
-        <li>${biz('B')} 2009-ben 410 MW-os pályázatot írtak ki (68 pályázó, kb. 1176 MW igény), de 2010 júliusában, az eredményhirdetés előtt visszavonták.</li>
+        <li>${biz('B')} 2009-ben 410 MW-os pályázatot írtak ki (68 cég, 1175,75 MW igény), de 2010. július 15-én, az eredményhirdetés előtt visszavonták (Világgazdaság, Wolf Theiss).</li>
         <li>${biz('B')} 2016-tól a 277/2016. Korm. rendelet 12 km-es védőtávolságot írt elő a beépítésre szánt területektől, ami gyakorlatilag kizárta az új parkokat.</li>
-        <li>${biz('B')} 2023 decemberében a védőtávolság 700 m lett, de a torony magasságát 130 m-ben maximálták. 2026. július 31. óta a plafon országosan 199 m.</li>
+        <li>${biz('B')} 2023 decemberében a védőtávolság 700 m lett, de a torony magasságát 130 m-ben maximálták. 2026 júliusában (kihirdetés: július 30.) a maximális gondolamagasság 199 m lett (CMS).</li>
       </ul>
       <h4>2026</h4>
       <ul>
@@ -435,20 +435,18 @@
       <table><thead><tr><th>Csomópont</th><th class="sz">MVA</th><th class="sz">Kiosztva</th><th class="sz">Szél a pontnál</th><th class="sz">19 km-en belül (átl. / max)</th></tr></thead><tbody>
       ${cspSzel.map(({p, h, k}) => `<tr><td>${esc(p.nev)}</td><td class="sz">${szam(p.mva)}</td><td class="sz">${p.visszavonva ? '–' : szam(p.kioszt)}</td><td class="sz">${h ? ms(h) : '–'}</td><td class="sz">${k ? ms(k.atl) + ' / ' + ms(k.max) : '–'}</td></tr>`).join('')}
       </tbody></table>
-      <div class="kerdes"><p><b>Amit ez mutat</b> ${biz('V')}: Ócsa, a legnagyobb, szinte üresen maradt csomópont a leggyengébb szelű is a kilenc közül. A többi pont ehhez képest érezhetően szelesebb helyen van. Mivel a teljesítmény a szélsebesség köbével nő, 0,5–0,7 m/s különbség nagyjából 25–40% eltérést jelent az elméleti termelésben. Hogy ez volt-e a döntő ok, nem tudjuk ${biz('S')}.</p></div>
-      <p class="kicsi">A holaszel.hu ugyanerre az Open-Meteo 100 m-es modelljét használja: ott a pillanatnyi szél látszik, itt a hosszú távú átlag.</p>`],
+      <div class="kerdes"><p><b>Amit ez mutat</b> ${biz('V')}: Ócsa, a legnagyobb, szinte üresen maradt csomópont a leggyengébb szelű is a kilenc közül. A többi pont ehhez képest érezhetően szelesebb helyen van. Mivel a teljesítmény a szélsebesség köbével nő, 0,5–0,7 m/s különbség nagyjából 25–40% eltérést jelent az elméleti termelésben. Hogy ez volt-e a döntő ok, nem tudjuk ${biz('S')}.</p></div>`],
     ['1. forduló (2026)', `<h2>1. forduló: 702 MVA, 9 csomópont</h2>
       <p>${biz('B')} A MEKH 2026. augusztus 30-án írta ki. A november 2-i bontáson 46 pályázat volt: 37 pályázó 1834 MVA-t kért, mögötte 2289 MW szélerőművel. December 13-án hirdettek eredményt: 26 érvényes, 10 nyertes (3 részben), <b>253,9 MVA (36%)</b>.</p>
       <table><thead><tr><th>Csomópont</th><th>kV</th><th class="sz">Meghirdetve</th><th class="sz">Kiosztva</th><th>Nyertes(ek)</th></tr></thead><tbody>
       ${cs.map((p) => `<tr><td>${esc(p.nev)}</td><td>${p.kv}</td><td class="sz">${szam(p.mva)}</td><td class="sz">${p.visszavonva ? 'visszavonva' : szam(p.kioszt)}</td><td>${p.ny.map((n) => esc(n[0])).join(', ') || '–'}</td></tr>`).join('')}
       <tr><td><b>Összesen</b></td><td></td><td class="sz"><b>${szam(cs.reduce((s, p) => s + p.mva, 0))}</b></td><td class="sz"><b>${szam(cs.reduce((s, p) => s + p.kioszt, 0))}</b></td><td></td></tr></tbody></table>
-      <p class="kicsi">MEKH összefoglaló értékelése, a holaszel.hu és az economx feldolgozásában ${biz('B')}.</p>
+      <p class="kicsi">A csomópontonkénti számokat, a nyerteseket, a pontokat és a 26 érvényes / 20 érvénytelen pályázatot a MEKH összefoglaló értékelése és 1. melléklete alapján ellenőriztem. A bontási számok (37 pályázó, 1834 MVA, 2289 MW) a 444 cikkéből valók ${biz('B')}.</p>
       <h4>Mi történt?</h4>
       <ul>
         <li>${biz('B')} A legtöbb pályázat, 15, Szombathely OVIT-ra jött (755 MVA igény a 200-ra). December 11-én a miniszter honvédelmi és környezetvédelmi jelzésre kivette a csomópontot, így mind a 15 érvénytelen lett.</li>
         <li>${biz('B')} Ócsára (255 MVA) egyetlen pályázat jött, ez verseny nélkül, 10 ponttal nyert. 206 MVA kiosztatlan maradt. Székesfehérvár Nyugatra nem jött ajánlat.</li>
         <li>${biz('B')} A legtöbb pont 90 volt. Négy Greenergy nevű cég érte el, mind a négy első lett a maga csomópontján. Az MVM öt pályázatából egy sem nyert.</li>
-        <li>${biz('V')} A nyertesek mögött kb. 350 MW szélerőmű és kb. 450 MWh tároló áll (holaszel.hu becslése).</li>
       </ul>
       <div class="kerdes"><p><b>Amit a térkép mutat</b> ${biz('V')}: a kereslet ott volt, ahol a szél és a meglévő parkok (Vas, Kisalföld). A kiírt kapacitás nagy része viszont Pest és Fejér megyébe került. A Szél oldal számai szerint Ócsa a leggyengébb szelű csomópont.</p></div>`],
     ['Új kör (dec. 21.)', `<h2>Új kör: december 21.</h2>
@@ -475,9 +473,9 @@
     ['Bizonytalanságok', `<h2>Mit nem tud ez az oldal</h2>
       <ul>
         <li>${biz('B')} <b>A pontok helye közelítő.</b> Minden jel a település közepén ül, nem a turbinák vagy az alállomás valódi helyén.</li>
-        <li>${biz('V')} <b>Parklista vs. MAVIR.</b> A 31 park összege 329,1 MW, a MAVIR szerint 325,1 MW. A 4 MW eltérés oka nem ismert.</li>
+        <li>${biz('V')} <b>Komárom-Esztergom bontása.</b> Az MSZÉT 2011-es táblázata itt hiányos (Kocs 7 tornya teljesítmény nélkül, soronként csak 296,9 MW jön ki a 329,3-ból). Ács, Kisigmánd és Nagyigmánd toronyszáma ezért az OSM-ből jön, a teljesítmény toronyszám × 2 MW. Az így kapott 328,9 MW összeg egyezik az MSZÉT összesítőjével, de a parkok közti határ településhatár szerinti közelítés.</li>
         <li>${biz('V')} <b>A szélsebesség modell.</b> A Global Wind Atlas hosszú távú átlaga, hatszögre átlagolva. Domborzati részletek és egy-egy telek eltérhet tőle.</li>
-        <li>${biz('S')} <b>Turbinatípusok</b>: a flotta nagyrészt 2 MW-os, 90 m-es rotorú gép (holaszel.hu). Parkonkénti típust nem tüntetek fel.</li>
+        <li>${biz('S')} <b>Turbinatípusok</b>: az MSZÉT-lista szerint a gépek többsége 2 MW-os. Típust és rotorméretet nem tüntetek fel.</li>
         <li>${biz('S')} <b>Vadosfa (2024)</b>: csak egy sajtóforrás. A 700 MW-os csatlakozási jog sorsa nem tisztázott.</li>
       </ul>`],
     ['Források', (() => {
@@ -485,7 +483,7 @@
       Object.values(D.forrasok).forEach((f) => (cs2[f.g || 'Egyéb'] ||= []).push(f));
       const sor = ['Hivatalos', 'Mért', 'Modell', 'Összesítő', 'Sajtó', 'Térképalap'];
       return `<h2>Források</h2>
-      <p class="kicsi">A holaszel.hu mintájára forrástípus szerint: <b>Hivatalos</b> (hatósági közlés), <b>Mért</b>, <b>Modell</b>, <b>Összesítő</b> (más feldolgozása), <b>Sajtó</b>. A holaszel.hu-tól vett adatoknál az ott megnevezett elsődleges forrást is jelzem, ahol elérhető.</p>
+      <p class="kicsi">Forrástípus szerint: <b>Hivatalos</b> (hatósági vagy tőzsdei közlés), <b>Mért</b>, <b>Modell</b>, <b>Összesítő</b> (más feldolgozása), <b>Sajtó</b>. Csak olyan forrást jelölök, amelyben az adatot magam is megtaláltam.</p>
       ${sor.filter((g) => cs2[g]).map((g) => `<h4>${g}</h4><ul>${cs2[g].map((f) => `<li><a href="${f.u}" target="_blank" rel="noopener">${esc(f.n)}</a></li>`).join('')}</ul>`).join('')}
       <p class="kicsi">A megjelenés a stratégiai játékok térképeire utal, saját megvalósítás, külső könyvtár nélkül. Az adatok ${D.allapot}-i állapotot tükröznek.</p>`;
     })()]

@@ -195,13 +195,11 @@
     p.kis = p.mw < 3;
     const g = el('g', {class: 'park' + (p.kis ? ' kis' : ''), tabindex: 0, role: 'button', 'aria-label': p.nev, 'data-reteg': 'parkok'}, jelek);
     const r = p.kis ? 4.2 : 5 + Math.sqrt(p.mw) * 0.95;
-    const vez = el('path', {class: 'vezeto'}, g);
-    const pont = el('circle', {class: 'helypont', r: 2.3, style: 'display:none'}, g);
     const ikon = el('g', {class: 'ikon'}, g);
     el('circle', {class: 'lap', r}, ikon);
     const q = r * .78 / 8;
     el('path', {class: 'lapat', d: `M0 ${.5 * q}V${8 * q}M0 0V${-6.6 * q}M0 0L${-5.7 * q} ${3.3 * q}M0 0L${5.7 * q} ${3.3 * q}`}, ikon);
-    const o = {g, x: t[0], y: t[1], prio: p.kis ? 2 : 5 + p.mw / 10, tipus: 'park', reteg: 'parkok', r, adat: p, ikon, vez, pont};
+    const o = {g, x: t[0], y: t[1], prio: p.kis ? 2 : 5 + p.mw / 10, tipus: 'park', reteg: 'parkok', r, adat: p, ikon};
     if (p.mw >= 10) {
       const zg = el('g', {class: 'zaszlo'}, g);
       const mw = szam(p.mw) + ' MW', nev = p.t.toUpperCase();
@@ -281,6 +279,30 @@
     requestAnimationFrame(() => { rajzKert = false; frissit(); });
   }
   const reteg = {szel: true, parkok: true, tender: true, sugar: false, jaras: false, megye: true, halo: false};
+  // klaszterek: kizoomolva az egymást takaró parkok és csomópontok egy jelbe húzódnak, nagyításra szétnyílnak
+  const klaszterek = [];
+  function csoportJel(i) {
+    if (klaszterek[i]) return klaszterek[i];
+    const g = el('g', {class: 'klaszter rejtett', tabindex: 0, role: 'button', 'aria-label': 'Csoport: szélparkok és csomópontok, nagyítás'}, jelek);
+    const c = {g, kor: el('circle', {class: 'kk'}, g), belso: el('circle', {class: 'kb'}, g), lapat: el('path', {class: 'kl'}, g), szam: el('text', {class: 'ksz'}, g)};
+    c.mwg = el('g', {}, g); c.mwr = el('rect', {class: 'kmwr', rx: 3, height: 10, y: -5}, c.mwg); c.mw = el('text', {class: 'kmw', y: 2.6}, c.mwg);
+    c.cg = el('g', {class: 'kcsp'}, g); el('path', {d: hatszog(6.5)}, c.cg); c.csz = el('text', {y: 2.6}, c.cg);
+    const nyit = () => {
+      tt.hidden = true;
+      let d = Infinity;
+      c.tagok.forEach((a, i) => c.tagok.slice(i + 1).forEach((b) => { d = Math.min(d, Math.hypot(a.x - b.x, a.y - b.y)); }));
+      zoomol(Math.max(1.7, Math.min(6, 60 / Math.max(d * k, .1))), c.X, c.Y);
+    };
+    g.addEventListener('click', (e) => { e.stopPropagation(); nyit(); });
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter') nyit(); });
+    tip(g, () => {
+      const pk = c.tagok.filter((o) => o.tipus === 'park'), cs = c.tagok.filter((o) => o.tipus === 'csp');
+      const sor = (o) => o.tipus === 'park' ? `${esc(o.adat.nev)}${o.eng ? ' (engedélyezett)' : ''}: ${szam(o.adat.mw, 2)} MW` :
+        `<span style="color:#f0c27a">${esc(o.adat.nev)}: ${o.adat.mva != null ? szam(o.adat.mva, 0) + ' MVA' : szam(o.adat.mw || 0) + ' MW'}${o.adat.visszavonva ? ' (visszavonva)' : ''}</span>`;
+      return `<b>${pk.length ? pk.length + ' szélpark' : ''}${pk.length && cs.length ? ' · ' : ''}${cs.length ? cs.length + ' csomópont' : ''}</b><br>${c.tagok.map(sor).join('<br>')}<br><span style="color:var(--halk)">Kattints a nagyításhoz</span>`;
+    });
+    klaszterek[i] = c; return c;
+  }
   function frissit() {
     vilag.setAttribute('transform', `translate(${tx},${ty}) scale(${k})`);
     const m = meret();
@@ -292,56 +314,79 @@
     const lathato = jelLista.filter((o) => !o.reteg || reteg[o.reteg]);
     jelLista.forEach((o) => { if (o.reteg && !reteg[o.reteg]) o.g.classList.add('rejtett'); });
     lathato.sort((a, b) => b.prio - a.prio);
+    // csoportosítás: a képernyőn egymásba érő park- és csomópontjelek egy jelbe olvadnak (összevonás, amíg van átfedés)
+    const nagy = Math.max(0, Math.min(1, (k / k0 - 1) / 3.5));
+    klaszterek.forEach((c) => c.g.classList.add('rejtett'));
+    let gy = [];
     lathato.forEach((o) => {
+      o.csoportban = false;
+      if (o.tipus !== 'park' && o.tipus !== 'csp') return;
+      const X = o.x * k + tx, Y = o.y * k + ty;
+      if (X < -60 || Y < -60 || X > m.width + 60 || Y > m.height + 60) return;
+      if (o.ikon) { o.f = (o.adat.kis ? .8 : .7) + (o.adat.kis ? .2 : .3) * nagy; o.rE = o.r * o.f; }
+      gy.push({t: [o], X, Y, r: (o.rE || o.r) * s, w: o.tipus === 'park' ? o.adat.mw || 1 : 3});
+    });
+    const res = 5 * s, cr = (t) => (9 + 2.4 * Math.sqrt(t.length)) * s;
+    for (;;) {
+      let leg = null;
+      for (let i = 0; i < gy.length; i++) for (let j = i + 1; j < gy.length; j++) {
+        const a = gy[i], b = gy[j], d = Math.hypot(a.X - b.X, a.Y - b.Y) - a.r - b.r - res;
+        if (d < 0 && (!leg || d < leg.d)) leg = {i, j, d};
+      }
+      if (!leg) break;
+      const a = gy[leg.i], b = gy[leg.j], w = a.w + b.w, t = a.t.concat(b.t);
+      gy.splice(leg.j, 1);
+      gy[leg.i] = {t, X: (a.X * a.w + b.X * b.w) / w, Y: (a.Y * a.w + b.Y * b.w) / w, w, r: cr(t) + 4 * s};
+    }
+    let ci = 0;
+    gy.filter((q) => q.t.length > 1).forEach((q) => {
+      const c = csoportJel(ci++); c.tagok = q.t; c.X = q.X; c.Y = q.Y;
+      q.t.forEach((o) => { o.csoportban = true; o.g.classList.add('rejtett'); });
+      const pk = q.t.filter((o) => o.tipus === 'park'), ncs = q.t.length - pk.length;
+      const r = 9 + 2.4 * Math.sqrt(q.t.length);
+      c.kor.setAttribute('r', r); c.belso.setAttribute('r', r - 2.6);
+            const hy = -r * .36, L = r * .3; c.lapat.setAttribute('d', pk.length ? `M0 ${hy}v${-L}M0 ${hy}l${-L * .87} ${L * .5}M0 ${hy}l${L * .87} ${L * .5}` : '');
+      c.szam.textContent = q.t.length; c.szam.setAttribute('y', pk.length ? r * .5 + 1.5 : 3.6);
+      const mw = pk.reduce((a, o) => a + o.adat.mw, 0);
+      c.mwg.style.display = pk.length ? '' : 'none';
+      if (pk.length) {
+        const t = szam(mw, 0) + ' MW', w = t.length * 4.3 + 7;
+        c.mw.textContent = t; c.mwr.setAttribute('width', w); c.mwr.setAttribute('x', -w / 2);
+        c.mwg.setAttribute('transform', `translate(0,${(r + 7).toFixed(1)})`);
+      }
+      c.cg.style.display = ncs ? '' : 'none';
+      if (ncs) { c.csz.textContent = ncs; c.cg.setAttribute('transform', `translate(${(r * .78).toFixed(1)},${(-r * .78).toFixed(1)})`); }
+      c.g.setAttribute('transform', `translate(${q.X.toFixed(1)},${q.Y.toFixed(1)}) scale(${s.toFixed(3)})`);
+      c.g.classList.remove('rejtett');
+      foglalt.push({x: q.X - r * s, y: q.Y - r * s, w: 2 * r * s, h: (2 * r + 13) * s});
+    });
+    lathato.forEach((o) => {
+      if (o.csoportban) return;
       const X = o.x * k + tx, Y = o.y * k + ty;
       const kint = X < -60 || Y < -60 || X > m.width + 60 || Y > m.height + 60 || !!(o.minK && k < k0 * o.minK);
       o.g.classList.toggle('rejtett', kint);
       if (kint) return;
       o.g.setAttribute('transform', `translate(${X.toFixed(1)},${Y.toFixed(1)}) scale(${s.toFixed(3)})`);
-      // kizoomolva a parkjelek kisebbek (pontszerűek), a címkék vezetővonallal kerülnek ki mellőlük
-      if (o.ikon) {
-        const nagy = Math.max(0, Math.min(1, (k / k0 - 1) / 3.5));
-        if (o.zaszlo) { o.f = .72 + .28 * nagy; o.rE = 2.6; }          // ikon + címke: a második körben, kihúzva helyezzük el
-        else { o.f = (o.adat.kis ? .8 : .55) + (o.adat.kis ? .2 : .45) * nagy; o.ikon.setAttribute('transform', `scale(${o.f})`); o.rE = o.r * o.f; }
-      }
+      if (o.ikon) o.ikon.setAttribute('transform', `scale(${o.f.toFixed(3)})`);
       const rE = o.rE || o.r;
       if (rE) foglalt.push({x: X - rE * s, y: Y - rE * s, w: 2 * rE * s, h: 2 * rE * s});
     });
     lathato.forEach((o) => {
       if (o.g.classList.contains('rejtett')) return;
       const X = o.x * k + tx, Y = o.y * k + ty;
+      if (o.csoportban) return;
       if (o.zaszlo) {
-        // ikon + címke egy egység: ha a valós helyén elfér, ott marad; ha nem, kifelé (az ország közepétől elfelé)
-        // húzzuk, a helyén egy pont marad, és vezetővonal köti össze
-        const ri = o.r * o.f * s, w = o.zw * s, h = 12 * s, mm = meret();
-        const bent = (b) => b.x > 4 && b.y > 52 && b.x + b.w < mm.width - 4 && b.y + b.h < mm.height - 70;
-        const doboz = (cx, cy, jobb) => [{x: X + cx - ri, y: Y + cy - ri, w: 2 * ri, h: 2 * ri},
-          jobb ? {x: X + cx + ri + 2, y: Y + cy - h / 2, w, h} : {x: X + cx - ri - 2 - w, y: Y + cy - h / 2, w, h}];
-        const fer = (bs) => bs.every((b) => !utkozik(b) && bent(b));
+        // címke a park mellett: előbb jobbra, aztán balra; ha sehol nem fér el, nagyításig rejtve
+        const ri = o.rE * s, w = o.zw * s, h = 12 * s;
         let hely = null;
-        for (const jobb of [true, false]) { const bs = doboz(0, 0, jobb); if (fer(bs)) { hely = [0, 0, jobb, bs]; break; } }
-        if (!hely) {
-          const ki = Math.atan2(o.y - KOZ[1], o.x - KOZ[0]);
-          keres: for (const d of [24, 36, 50, 66, 84, 106, 132, 160]) {
-            for (let i = 0; i < 24; i++) {
-              const a = ki + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12;
-              const cx = Math.cos(a) * (ri + d), cy = Math.sin(a) * (ri + d), jobb = Math.cos(a) > -.25;
-              const bs = doboz(cx, cy, jobb);
-              if (fer(bs)) { hely = [cx, cy, jobb, bs]; break keres; }
-            }
-          }
+        for (const jobb of [true, false]) {
+          const bx = jobb ? X + ri + 2 : X - ri - 2 - w, b = {x: bx, y: Y - h / 2, w, h};
+          if (!utkozik(b)) { hely = [jobb, b]; break; }
         }
+        o.zaszlo.style.display = hely ? '' : 'none';
         if (hely) {
-          const [cx, cy, jobb, bs] = hely; bs.forEach((b) => foglalt.push(b));
-          o.ikon.setAttribute('transform', `translate(${(cx / s).toFixed(1)},${(cy / s).toFixed(1)}) scale(${o.f.toFixed(3)})`);
-          const lx = jobb ? (cx + ri + 2) / s : (cx - ri - 2 - w) / s;
-          o.zaszlo.setAttribute('transform', `translate(${lx.toFixed(1)},${(cy / s).toFixed(1)})`); o.zaszlo.style.display = '';
-          const L = Math.hypot(cx, cy), q = L > 1 ? 1 - ri / L : 0;
-          o.vez.setAttribute('d', L > 1 ? `M0,0L${(cx * q / s).toFixed(1)},${(cy * q / s).toFixed(1)}` : '');
-          o.pont.style.display = L > 1 ? '' : 'none';
-        } else {
-          o.ikon.setAttribute('transform', `scale(${o.f.toFixed(3)})`); o.zaszlo.style.display = 'none';
-          o.vez.setAttribute('d', ''); o.pont.style.display = 'none';
+          foglalt.push(hely[1]);
+          o.zaszlo.setAttribute('transform', `translate(${(hely[0] ? o.rE + 2 / s : -o.rE - 2 / s - o.zw).toFixed(1)},0)`);
         }
       } else if (o.felirat) {
         const w = o.fw * s, h = 9 * s, b = {x: X - w / 2, y: Y + (o.r + 4) * s, w, h};
@@ -432,6 +477,7 @@
       <div class="sor kicsi">Átlagos szélsebesség 150 m-en, modell (GWA) ${biz('V')}</div>`;
     if (reteg.parkok) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="#0c1628" stroke="#7fd3ff"/><path d="M0 .5V6.5M0 0V-5.5M0 0L-4.7 2.7M0 0L4.7 2.7" stroke="#e9f7ff" stroke-width="1.3" stroke-linecap="round"/></svg>Működő szélpark, méret ~ MW</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="5" fill="#121e33" stroke="#7a8fae"/></svg>3 MW alatti, egy-két torony</div>
+      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9.5" fill="#0c1628" stroke="#7fd3ff" stroke-width="2"/><text y="3.5" text-anchor="middle" font-size="9" font-weight="700" fill="#e9f7ff">3</text></svg>Csoport: szám = jelek, kék = park MW, sárga = csomópontok; kattintásra nagyít</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="#0c1628" stroke="#8ee08e" stroke-dasharray="3 2"/></svg>Jogerős engedély, még nem épült</div>`;
     if (reteg.tender) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e3c27a"/><circle r="6.5" fill="none" stroke="#ffffff30" stroke-width="2.4"/><circle r="6.5" fill="none" stroke="#f0a24a" stroke-width="2.4" stroke-dasharray="25 41" transform="rotate(-90)"/></svg>Csomópont: szám = meghirdetett MVA, ív = kiosztott rész</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e2675a" stroke-dasharray="2 1.5"/><path d="M-4-4L4 4M4-4L-4 4" stroke="#e2675a" stroke-width="1.6"/></svg>Visszavont csomópont</div>
@@ -442,7 +488,7 @@
     if (reteg.halo) h += `<div class="sor"><svg width="22" height="12" viewBox="0 0 22 12"><path d="M1 3h20" stroke="#c77dff" stroke-width="3"/><path d="M1 9h20" stroke="#ff5d5d" stroke-width="2.2"/></svg>750 kV · 400 kV</div>
       <div class="sor"><svg width="22" height="12" viewBox="0 0 22 12"><path d="M1 3h20" stroke="#ffa94d" stroke-width="1.7"/><path d="M1 9h20" stroke="#8ec5ff" stroke-width="1.1"/></svg>220 kV · 120–132 kV</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><rect x="-4" y="-4" width="8" height="8" rx=".7" fill="#0c1628" stroke="#ff5d5d" stroke-width="1.3"/></svg>Alállomás (a 132 kV-osak nagyítva) ${biz('V')}</div>`;
-    h += `<div class="meta">Állapot: ${D.allapot} A működő parkok az OSM-turbinák súlypontján, a csomópontok és engedélyek a település közepén ülnek. Sűrű helyen az ikon kihúzva, vonallal a valós pontjához. Források: Almanach.</div>`;
+    h += `<div class="meta">Állapot: ${D.allapot} A működő parkok az OSM-turbinák súlypontján, a csomópontok és engedélyek a település közepén ülnek. Kizoomolva a közeli jelek csoportba húzódnak, nagyításra szétnyílnak. Források: Almanach.</div>`;
     jm.innerHTML = h;
     jm.querySelector('.csuk').onclick = () => { jm.classList.toggle('zart'); jelmagyarazat(); };
   }

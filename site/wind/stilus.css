@@ -53,10 +53,6 @@ svg{display:block}
 .park:hover .lap,.park.kijelolt .lap{fill:#1b3150;stroke:#fff}
 .park.kis .lap{stroke:#7a8fae;fill:#121e33}
 .park.kis .lapat{stroke:#b9c6da}
-.helypont{fill:#e9f7ff;stroke:#0b1424;stroke-width:1.2}
-.vezeto{fill:none;stroke:#f2ecda;stroke-width:1.1;opacity:.95;filter:drop-shadow(0 0 1px #000)}
-.park:hover .helypont{fill:#e9f7ff;stroke:#0b1424;stroke-width:1.2}
-.vezeto{stroke:var(--szel);opacity:1}
 .zaszlo rect{fill:#0c1628;stroke:var(--arany2);stroke-width:.7;rx:3}
 .zaszlo .mw{fill:var(--szel)}
 .zaszlo text{font:600 6.4px var(--test);fill:#f2ecda}
@@ -177,3 +173,13 @@ svg{display:block}
 .park.eng .lap{stroke:#8ee08e;stroke-dasharray:3 2;fill:#0f2219}
 .panel .tipus{font-size:11px;color:var(--halk);text-transform:uppercase;letter-spacing:.06em;margin-left:4px}
 .szelhex path{stroke:rgba(5,12,25,.35);stroke-width:.5}
+.klaszter{cursor:pointer;outline:none}
+.klaszter .kk{fill:#0c1628;stroke:var(--szel);stroke-width:2}
+.klaszter .kb{fill:none;stroke:rgba(127,211,255,.4);stroke-width:1}
+.klaszter .kl{fill:none;stroke:#e9f7ff;stroke-width:1.1;stroke-linecap:round}
+.klaszter .ksz{font:700 9.5px var(--test);fill:#e9f7ff;text-anchor:middle}
+.klaszter .kmwr{fill:var(--szel)}
+.klaszter .kmw{font:700 6.6px var(--test);fill:#0b1424;text-anchor:middle}
+.klaszter .kcsp path{fill:#101b30;stroke:#e3c27a;stroke-width:1.2}
+.klaszter .kcsp text{font:700 6.5px var(--test);fill:#f0c27a;text-anchor:middle}
+.klaszter:hover .kk,.klaszter:focus .kk{stroke:#fff}

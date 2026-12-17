@@ -82,6 +82,11 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.szulo{transition:none}}
 .bagel{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;color:#F5D9A6;transition:transform .2s ease,background .15s}
 .bagel:hover{background:rgba(255,255,255,.1);transform:rotate(-12deg)}
+.szelik{color:#A9DDF5}
+.szelik:hover{transform:none}
+.szelik .lapatok{transform-origin:24px 23.6px;transition:transform .8s ease}
+.szelik:hover .lapatok{transform:rotate(120deg)}
+@media(prefers-reduced-motion:reduce){.szelik .lapatok{transition:none}}
 .bagel:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .jobb{display:flex;align-items:center;gap:10px}
 .egy{max-width:640px}
@@ -97,6 +102,13 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 <div class="top"><div class="wrap">
   <a class="mono" href="#" aria-label="Rapp Dániel">RD</a>
   <div class="jobb">
+    <a class="bagel szelik" href="/wind/" title="Szél – a magyar szélenergia térképen" aria-label="Szél – a magyar szélenergia térképen">
+      <svg width="30" height="30" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M24.2 25.5l-.9 15.8M21.4 41.4h6.2"/>
+        <g class="lapatok"><path d="M24 22.6c-.6-5.4.2-10.6 1.6-15.3"/><path d="M25.6 24.6c4.8 2.4 8.7 5.6 11.8 9.5"/><path d="M22.3 24.4c-4.6 2.2-9 3.3-13.6 3.4"/></g>
+        <circle cx="24" cy="23.6" r="2"/>
+      </svg>
+    </a>
     <a class="bagel" href="/bagel/" title="Bagel" aria-label="Bagel – szülői oldal">
       <svg width="30" height="30" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M24.5 7.5c9.8-.6 17.2 6.4 16.6 15.6-.5 9.4-8.4 17.6-17.8 17.3C13.6 40.1 6.6 32.7 7.2 23.6 7.8 14.4 15.1 8 24.5 7.5z"/>

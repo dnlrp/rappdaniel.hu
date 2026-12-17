@@ -11,6 +11,7 @@
     return e;
   };
   const szam = (v, t = 1) => v == null ? '–' : v.toLocaleString('hu-HU', {maximumFractionDigits: t});
+  const ms = (v) => v == null ? '–' : v.toLocaleString('hu-HU', {minimumFractionDigits: 1, maximumFractionDigits: 1});
   const BIZ = {B: 'Biztos', V: 'Valószínű', S: 'Spekulatív'};
   const biz = (k) => `<span class="biz ${k}">${BIZ[k]}</span>`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -27,16 +28,17 @@
     cel: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>',
     mva: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/>',
     ok: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/>',
-    uj: '<path d="M12 4v16M4 12h16"/>'
+    uj: '<path d="M12 4v16M4 12h16"/>',
+    termeles: '<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>'
   };
-  const SZIN = {turbina: 'var(--szel)', park: '#a8c7ff', cel: 'var(--zold)', mva: 'var(--arany)', ok: 'var(--narancs)', uj: 'var(--lila)'};
+  const SZIN = {turbina: 'var(--szel)', park: '#a8c7ff', cel: 'var(--zold)', mva: 'var(--arany)', ok: 'var(--narancs)', uj: 'var(--lila)', termeles: '#ffd27a'};
   const hozamok = $('#hozamok');
   D.hozam.forEach((h) => {
     const b = document.createElement('button');
     b.className = 'hozam'; b.style.color = SZIN[h.ik];
     b.title = `${h.c}: ${h.v} [${BIZ[h.biz]}]`;
     b.innerHTML = `<svg viewBox="0 0 24 24">${IK[h.ik]}</svg><span>${h.v}</span>`;
-    b.addEventListener('click', () => panel(`<h2>${esc(h.c)}</h2><div class="alcimsor">${biz(h.biz)}</div>
+    b.addEventListener('click', () => panel(`<h2>${esc(h.c)}</h2><div class="alcimsor">${biz(h.biz)} <span class="tipus">${esc(h.tipus || '')}</span></div>
       <p style="font:600 30px var(--test);margin:4px 0 10px;color:${SZIN[h.ik]}">${h.v}</p>
       ${h.m ? `<p class="megj">${esc(h.m)}</p>` : ''}${forrasHTML(h.f)}`));
     hozamok.appendChild(b);
@@ -80,6 +82,27 @@
   });
   const hexG = el('g', {class: 'hex'}, vilag);
   Object.values(csoportok).forEach((g) => el('path', {d: g.d, fill: g.szin, style: `filter:brightness(${[.92, 1, 1.08][g.fok]})`}, hexG));
+
+  // szélsebesség (Global Wind Atlas, 150 m) – hatszögenként, sávokba sorolva
+  const SZEL = window.SZEL || [];
+  const SAV = [[0, 55, '#1d3557'], [55, 60, '#25587e'], [60, 64, '#2a7f96'], [64, 68, '#3aa38f'], [68, 71, '#87bf62'], [71, 74, '#e0c04c'], [74, 99, '#f08c3a']];
+  const savSzin = (v) => (SAV.find(([a, b]) => v >= a && v < b) || SAV[0])[2];
+  const szelHexG = el('g', {class: 'hex szelhex'}, vilag);
+  const szelUt = {};
+  A.hex.forEach(([c, r], i) => { const v = SZEL[i]; if (!v) return; const [x, y] = hexKozep(c, r); const k = savSzin(v); szelUt[k] = (szelUt[k] || '') + hexUt(x, y); });
+  Object.entries(szelUt).forEach(([szin, d]) => el('path', {d, fill: szin}, szelHexG));
+  // helyi érték: a legközelebbi hatszög; és a 19 km-es körön belüli átlag/maximum
+  const hexXY = A.hex.map(([c, r]) => hexKozep(c, r));
+  function helyiSzel(x, y) {
+    let b = Infinity, j = -1;
+    hexXY.forEach(([hx, hy], i) => { const d = (hx - x) ** 2 + (hy - y) ** 2; if (d < b) { b = d; j = i; } });
+    return SZEL[j] ? SZEL[j] / 10 : null;
+  }
+  function korSzel(x, y, rr) {
+    const v = []; hexXY.forEach(([hx, hy], i) => { if (SZEL[i] && Math.hypot(hx - x, hy - y) <= rr) v.push(SZEL[i] / 10); });
+    if (!v.length) return null;
+    return {atl: v.reduce((a, b) => a + b, 0) / v.length, max: Math.max(...v)};
+  }
 
   const megyeG = el('g', {}, vilag);
   A.megyek.forEach((m) => el('path', {class: 'megyehatar', d: m.d}, megyeG));
@@ -130,13 +153,14 @@
   let kijelolt = null;
   D.parkok.forEach((p) => {
     const t = tele(p.t); if (!t) return;
+    p.kis = p.mw < 3;
     const g = el('g', {class: 'park' + (p.kis ? ' kis' : ''), tabindex: 0, role: 'button', 'aria-label': p.nev, 'data-reteg': 'parkok'}, jelek);
     const r = p.kis ? 4.2 : 5 + Math.sqrt(p.mw) * 0.95;
     el('circle', {class: 'lap', r}, g);
     const q = r * .78 / 8;
     el('path', {class: 'lapat', d: `M0 ${.5 * q}V${8 * q}M0 0V${-6.6 * q}M0 0L${-5.7 * q} ${3.3 * q}M0 0L${5.7 * q} ${3.3 * q}`}, g);
     const o = {g, x: t[0], y: t[1], prio: p.kis ? 2 : 5 + p.mw / 10, tipus: 'park', reteg: 'parkok', r, adat: p};
-    if (!p.kis) {
+    if (p.mw >= 10) {
       const zg = el('g', {class: 'zaszlo'}, g);
       const mw = szam(p.mw) + ' MW', nev = p.t.toUpperCase();
       const w = mw.length * 3.7 + nev.length * 4.6 + 16;
@@ -148,7 +172,21 @@
     }
     g.addEventListener('click', (e) => { e.stopPropagation(); valaszt(o); parkPanel(p); });
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter') { valaszt(o); parkPanel(p); } });
-    tip(g, () => `<b>${esc(p.nev)}</b><br>` + (p.kis ? 'Kis vagy adathiányos tétel' : `${szam(p.mw)} MW · ${p.db ?? '?'} turbina · ${p.ev}`));
+    tip(g, () => `<b>${esc(p.nev)}</b><br>${szam(p.mw, 2)} MW · ${p.db} torony · ${p.ev}`);
+    jelLista.push(o);
+  });
+
+  // engedélyezett, még nem épült parkok
+  D.engedelyes.forEach((p) => {
+    const t = tele(p.t); if (!t) return;
+    const g = el('g', {class: 'park eng', tabindex: 0, role: 'button', 'aria-label': p.nev + ' (engedélyezett)', 'data-reteg': 'parkok'}, jelek);
+    const r = 5 + Math.sqrt(p.mw) * 0.95, q = r * .78 / 8;
+    el('circle', {class: 'lap', r}, g);
+    el('path', {class: 'lapat', d: `M0 ${.5 * q}V${8 * q}M0 0V${-6.6 * q}M0 0L${-5.7 * q} ${3.3 * q}M0 0L${5.7 * q} ${3.3 * q}`}, g);
+    const o = {g, x: t[0] + (p.dx || 0), y: t[1] + (p.dy || 0), prio: 6, tipus: 'park', reteg: 'parkok', r, adat: p};
+    g.addEventListener('click', (e) => { e.stopPropagation(); valaszt(o); engPanel(p, o); });
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter') { valaszt(o); engPanel(p, o); } });
+    tip(g, () => `<b>${esc(p.nev)}</b><br>Engedélyezett · ${szam(p.mw, 2)} MW`);
     jelLista.push(o);
   });
 
@@ -200,7 +238,7 @@
     if (rajzKert) return; rajzKert = true;
     requestAnimationFrame(() => { rajzKert = false; frissit(); });
   }
-  const reteg = {parkok: true, tender: true, sugar: false, jaras: false};
+  const reteg = {szel: true, parkok: true, tender: true, sugar: false, jaras: false};
   function frissit() {
     vilag.setAttribute('transform', `translate(${tx},${ty}) scale(${k})`);
     const m = meret();
@@ -299,6 +337,7 @@
     document.querySelector(`#lencsek [data-l=${n}]`).setAttribute('aria-pressed', reteg[n]);
     if (n === 'sugar') { sugarG.classList.toggle('rejtett', !reteg.sugar); sugarHexG.classList.toggle('rejtett', !reteg.sugar); }
     if (n === 'jaras') jarasG.classList.toggle('rejtett', !reteg.jaras);
+    if (n === 'szel') szelHexG.classList.toggle('rejtett', !reteg.szel);
     jelmagyarazat(); rajzol();
   }
   lencseGombok.forEach((b) => b.addEventListener('click', () => retegAllit(b.dataset.l)));
@@ -308,8 +347,12 @@
   function jelmagyarazat() {
     const zart = jm.classList.contains('zart');
     let h = `<button class="csuk" aria-label="Jelmagyarázat ki/be">${zart ? '▸' : '▾'}</button><h3>Jelmagyarázat</h3>`;
+    if (reteg.szel) h += `<div class="skala">${SAV.map(([a, b, c]) => `<i style="background:${c}"></i>`).join('')}</div>
+      <div class="skalaszam"><span>&lt;5,5</span><span>6,4</span><span>7,1</span><span>7,4+ m/s</span></div>
+      <div class="sor kicsi">Átlagos szélsebesség 150 m-en, modell (GWA) ${biz('V')}</div>`;
     if (reteg.parkok) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="#0c1628" stroke="#7fd3ff"/><path d="M0 .5V6.5M0 0V-5.5M0 0L-4.7 2.7M0 0L4.7 2.7" stroke="#e9f7ff" stroke-width="1.3" stroke-linecap="round"/></svg>Működő szélpark, méret ~ MW</div>
-      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="5" fill="#121e33" stroke="#7a8fae"/></svg>Kis vagy adathiányos ${biz('S')}</div>`;
+      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="5" fill="#121e33" stroke="#7a8fae"/></svg>3 MW alatti, egy-két torony</div>
+      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="#0c1628" stroke="#8ee08e" stroke-dasharray="3 2"/></svg>Jogerős engedély, még nem épült</div>`;
     if (reteg.tender) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e3c27a"/><circle r="6.5" fill="none" stroke="#ffffff30" stroke-width="2.4"/><circle r="6.5" fill="none" stroke="#f0a24a" stroke-width="2.4" stroke-dasharray="25 41" transform="rotate(-90)"/></svg>Csomópont: szám = meghirdetett MVA, ív = kiosztott rész</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e2675a" stroke-dasharray="2 1.5"/><path d="M-4-4L4 4M4-4L-4 4" stroke="#e2675a" stroke-width="1.6"/></svg>Visszavont csomópont</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#b48cf0" stroke-dasharray="2.5 2"/></svg>Korábbi (2024-es) kör</div>`;
@@ -329,26 +372,33 @@
     if (kijelolt) kijelolt.g.classList.remove('kijelolt');
     kijelolt = o; if (o) o.g.classList.add('kijelolt');
   }
+  const szelSor = (x, y) => { const v = helyiSzel(x, y); return v ? `<dt>Szél 150 m-en</dt><dd>≈${ms(v)} m/s <span class="biz V">modell</span></dd>` : ''; };
   function parkPanel(p) {
     const t = tele(p.t);
-    panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">Működő szélerőmű · ${esc(p.t)} ${biz(p.biz)}</div>` +
-      (p.kis ? `<p class="megj">Csak a neve és a települése ismert nyilvános listákból. Teljesítmény, turbinaszám és az, hogy ma is üzemel-e, <b>nincs ellenőrizve</b>.</p>` :
-      `<dl><dt>Teljesítmény</dt><dd>${szam(p.mw)} MW</dd><dt>Turbinák</dt><dd>${p.db ?? '?'} db${p.db ? ` (átlag ${szam(p.mw / p.db)} MW/db)` : ''}</dd><dt>Üzembe helyezés</dt><dd>${p.ev}</dd>
-        <dt>Típus</dt><dd>nincs ellenőrzött adat</dd></dl>
-        <p class="megj">Részesedés a ≈330 MW-os országos állományból: <b>${szam(p.mw / 330 * 100)}%</b>.${p.m ? ' ' + esc(p.m) : ''}</p>`) +
-      `<p class="megj kicsi" style="color:var(--halk)">Hely: ${t[3]}° É, ${t[2]}° K (a település közepe).</p>` + forrasHTML(p.f));
+    panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">Működő szélerőmű · ${esc(p.megye)} megye ${biz(p.biz)}</div>
+      <dl><dt>Teljesítmény</dt><dd>${szam(p.mw, 2)} MW</dd><dt>Tornyok</dt><dd>${p.db} db (átlag ${szam(p.mw / p.db, 2)} MW/db)</dd><dt>Üzembe helyezés</dt><dd>${p.ev}</dd>
+      ${szelSor(t[0], t[1])}</dl>
+      <p class="megj">Részesedés a parklista 329,1 MW-jából: <b>${szam(p.mw / 329.1 * 100)}%</b>.</p>
+      <p class="megj kicsi" style="color:var(--halk)">Hely: ${t[3]}° É, ${t[2]}° K (a település közepe). A szélsebesség hosszú távú modellezett átlag, nem mérés.</p>` + forrasHTML([...p.f, 'gwa']));
+  }
+  function engPanel(p, o) {
+    panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">Jogerős építési engedély, még nem épült ${biz(p.biz)}</div>
+      <dl><dt>Teljesítmény</dt><dd>${szam(p.mw, 2)} MW</dd><dt>Gépek</dt><dd>${p.db} db</dd><dt>Állapot</dt><dd>${esc(p.ev)}</dd>${szelSor(o.x, o.y)}</dl>
+      <p class="megj">${esc(p.m)}</p>` + forrasHTML([...p.f, 'gwa']));
   }
   function cspPanel(p) {
     const ar = p.mva ? p.kioszt / p.mva : 0;
     const R = D.csomopont_biz;
     panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">1. forduló csatlakozási pont · ${p.kv} kV ${biz(R.mva)}</div>
       <dl><dt>Meghirdetve</dt><dd>${szam(p.mva)} MVA</dd><dt>Kiosztva</dt><dd>${p.visszavonva ? '– (visszavonva)' : szam(p.kioszt) + ' MVA'}</dd>
-      <dt>Szabadon maradt</dt><dd>${p.visszavonva ? szam(p.mva) : szam(p.mva - p.kioszt)} MVA</dd></dl>
+      <dt>Szabadon maradt</dt><dd>${p.visszavonva ? szam(p.mva) : szam(p.mva - p.kioszt)} MVA</dd>
+      ${(() => { const [x, y] = cspPont(p); const h = helyiSzel(x, y), k = korSzel(x, y, R19); return (h ? `<dt>Szél a csomópontnál</dt><dd>≈${ms(h)} m/s</dd>` : '') + (k ? `<dt>19 km-es körben</dt><dd>átlag ≈${ms(k.atl)}, legjobb ≈${ms(k.max)} m/s</dd>` : ''); })()}</dl>
       <div class="csik"><i style="width:${(ar * 100).toFixed(0)}%"></i></div>
-      ${p.ny.length ? `<div class="kicsi" style="color:var(--halk)">Nyertesek ${biz(R.nyertes)}</div><ul>${p.ny.map(([n, v]) => `<li>${esc(n)}: <b>${szam(v)} MVA</b></li>`).join('')}</ul>` : ''}
+      ${p.ny.length ? `<div class="kicsi" style="color:var(--halk)">Nyertesek ${biz(R.nyertes)}</div><ul>${p.ny.map(([n, v]) => `<li>${esc(n)}: <b>${ms(v)} MVA</b></li>`).join('')}</ul>` : ''}
       ${p.m ? `<p class="megj">${esc(p.m)}</p>` : ''}
       <p class="megj kicsi" style="color:var(--halk)">A pont a(z) ${esc(p.t)} település közepén van, az alállomás pontos helye nincs ellenőrizve. ${biz(R.hely)} A park legfeljebb 19 km-re lehet a csomóponttól.</p>
-      ${forrasHTML(R.f)}`);
+      <p class="megj kicsi" style="color:var(--halk)">Szél: Global Wind Atlas, 150 m, hosszú távú átlag, modell. ${biz('V')}</p>
+      ${forrasHTML([...R.f, 'gwa'])}`);
   }
   function egyebPanel(p) {
     panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">Korábbi csatlakozási kör ${biz(p.biz)}</div>
@@ -356,72 +406,89 @@
   }
 
   /* ---------- Almanach ---------- */
-  const nagyok = D.parkok.filter((p) => !p.kis);
-  const nagySum = nagyok.reduce((s, p) => s + p.mw, 0);
-  const kisalfold = nagyok.filter((p) => ['Ács', 'Kisigmánd', 'Bőny', 'Levél', 'Sopronkövesd', 'Mosonmagyaróvár', 'Bábolna', 'Jánossomorja', 'Mosonszolnok', 'Ikervár'].includes(p.t)).reduce((s, p) => s + p.mw, 0);
+  const parkSum = D.parkok.reduce((s, p) => s + p.mw, 0);
+  const nyugat = D.parkok.filter((p) => ['Győr-Moson-Sopron', 'Komárom-Esztergom', 'Vas'].includes(p.megye)).reduce((s, p) => s + p.mw, 0);
   const cs = D.csomopontok;
+  const cspSzel = cs.map((p) => { const [x, y] = cspPont(p); return {p, h: helyiSzel(x, y), k: korSzel(x, y, R19)}; });
+  const parkSzel = (() => { let s = 0, w = 0; D.parkok.forEach((p) => { const t = tele(p.t); const v = helyiSzel(t[0], t[1]); if (v) { s += v * p.mw; w += p.mw; } }); return s / w; })();
+  const orszSzel = SZEL.filter(Boolean).reduce((a, b) => a + b, 0) / SZEL.filter(Boolean).length / 10;
   const OLDALAK = [
     ['Helyzetkép', `<h2>Helyzetkép</h2>
-      <p>${biz('B')} Magyarországon <b>≈330 MW</b> szélerőmű működik, és ez a szám 2010–2011 óta lényegében nem nőtt. Összehasonlításul: a napelemes kapacitás ${biz('V')} ≈8,6 GW, a Paks I. ≈2 GW.</p>
-      <p>${biz('B')} A térképen jól látszik a koncentráció: a 10 legnagyobb park (${szam(nagySum)} MW) mind a Kisalföldön és Nyugat-Dunántúlon van (Győr-Moson-Sopron, Komárom-Esztergom, Vas).</p>
+      <p>${biz('B')} Magyarországon <b>325 MW</b> szélerőmű működik (MAVIR), 31 parkban, 172 toronnyal. 2011 óta nem épült új park. 2025-ben a szél <b>0,56 TWh</b>-t, a hazai nettó áramtermelés <b>1,5%</b>-át adta; a flotta kihasználtsága 19,6% volt.</p>
+      <p>${biz('B')} A koncentráció a térképen is látszik: a parklista ${szam(parkSum)} MW-jából ${szam(nyugat)} MW (${szam(nyugat / parkSum * 100, 0)}%) Győr-Moson-Sopron, Komárom-Esztergom és Vas megyében áll.</p>
       <h4>Miért állt meg?</h4>
-      <p>${biz('B')} A 2016-os szabályozás 12 km-es védőtávolságot írt elő lakott területtől, ami gyakorlatilag kizárta az új parkokat. 2023 decemberében ezt 700 m-re csökkentették.</p>
-      <h4>Mi változott 2026-ban?</h4>
       <ul>
-        <li>${biz('B')} Az új kormány célja <b>4 000 MW</b> új szélkapacitás 2030-ig.</li>
-        <li>${biz('B')} Uniós (RRF) mérföldkő: 2026. augusztus 31-ig legalább 700 MW-ra pályázatot kellett kiírni. Ez lett az 1. forduló (702 MVA).</li>
-        <li>${biz('V')} 2027-től évente külön szélerőművi pályázat várható.</li>
-        <li>${biz('V')} Szabálylazítások: 700 m-es távolság, legfeljebb 199 m-es turbinamagasság (a katonai radarokkal való összhang nyitott), 25 „könnyített” járás rövidebb engedélyezési határidőkkel (környezetvédelmi 30, építési 20 nap).</li>
-        <li>${biz('V')} Nem könnyített: Natura 2000 és más védett területek, világörökség, kiemelt madár- és denevérélőhelyek, honvédelmi területek és védőövezeteik.</li>
+        <li>${biz('B')} 2009-ben 410 MW-os pályázatot írtak ki (68 pályázó, kb. 1176 MW igény), de 2010 júliusában, az eredményhirdetés előtt visszavonták.</li>
+        <li>${biz('B')} 2016-tól a 277/2016. Korm. rendelet 12 km-es védőtávolságot írt elő a beépítésre szánt területektől, ami gyakorlatilag kizárta az új parkokat.</li>
+        <li>${biz('B')} 2023 decemberében a védőtávolság 700 m lett, de a torony magasságát 130 m-ben maximálták. 2026. július 31. óta a plafon országosan 199 m.</li>
       </ul>
-      <p class="kicsi">Részletes forrásokat lásd a Források oldalon. A térképen a hatszögek színe csak megyénkénti díszítés, nem adat.</p>`],
+      <h4>2026</h4>
+      <ul>
+        <li>${biz('B')} Cél: 4 000 MW. Kiírás 2030-ig, 2027-től évente legalább egy pályázattal.</li>
+        <li>${biz('B')} Két parkra már van jogerős építési engedély: Ács (ALTEO, 19,95 MW) és Bana (4 × 7,2 MW, 215 m összmagasság).</li>
+        <li>${biz('V')} 25 „könnyített” járásban rövidebbek az engedélyezési határidők. Natura 2000, védett és honvédelmi területekre ez nem vonatkozik.</li>
+      </ul>
+      <p class="kicsi">Ha a szélréteg ki van kapcsolva, a hatszögek színe csak megyénkénti díszítés, nem adat.</p>`],
+    ['Szél', `<h2>Hol fúj?</h2>
+      <p>${biz('V')} A térkép alapszíne a <b>Global Wind Atlas</b> 150 méteres hosszú távú átlagos szélsebessége, hatszögenként (kb. 6 km) átlagolva. Ez modellezett érték, nem mérés: nagyságrendi összevetésre jó, telephelyválasztásra nem.</p>
+      <p>${biz('V')} Az ország átlaga 150 m-en ≈${ms(orszSzel)} m/s. A meglévő parkoknál, kapacitással súlyozva ≈${ms(parkSzel)} m/s.</p>
+      <table><thead><tr><th>Csomópont</th><th class="sz">MVA</th><th class="sz">Kiosztva</th><th class="sz">Szél a pontnál</th><th class="sz">19 km-en belül (átl. / max)</th></tr></thead><tbody>
+      ${cspSzel.map(({p, h, k}) => `<tr><td>${esc(p.nev)}</td><td class="sz">${szam(p.mva)}</td><td class="sz">${p.visszavonva ? '–' : szam(p.kioszt)}</td><td class="sz">${h ? ms(h) : '–'}</td><td class="sz">${k ? ms(k.atl) + ' / ' + ms(k.max) : '–'}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="kerdes"><p><b>Amit ez mutat</b> ${biz('V')}: Ócsa, a legnagyobb, szinte üresen maradt csomópont a leggyengébb szelű is a kilenc közül. A többi pont ehhez képest érezhetően szelesebb helyen van. Mivel a teljesítmény a szélsebesség köbével nő, 0,5–0,7 m/s különbség nagyjából 25–40% eltérést jelent az elméleti termelésben. Hogy ez volt-e a döntő ok, nem tudjuk ${biz('S')}.</p></div>
+      <p class="kicsi">A holaszel.hu ugyanerre az Open-Meteo 100 m-es modelljét használja: ott a pillanatnyi szél látszik, itt a hosszú távú átlag.</p>`],
     ['1. forduló (2026)', `<h2>1. forduló: 702 MVA, 9 csomópont</h2>
-      <p>${biz('B')} A MEKH 2026 nyarán írta ki, az ajánlatokat október 30-ig lehetett beadni, az eredményt december 13-án hirdették ki. <b>253,9 MVA (36%)</b> talált gazdára.</p>
+      <p>${biz('B')} A MEKH 2026. augusztus 30-án írta ki. A november 2-i bontáson 46 pályázat volt: 37 pályázó 1834 MVA-t kért, mögötte 2289 MW szélerőművel. December 13-án hirdettek eredményt: 26 érvényes, 10 nyertes (3 részben), <b>253,9 MVA (36%)</b>.</p>
       <table><thead><tr><th>Csomópont</th><th>kV</th><th class="sz">Meghirdetve</th><th class="sz">Kiosztva</th><th>Nyertes(ek)</th></tr></thead><tbody>
       ${cs.map((p) => `<tr><td>${esc(p.nev)}</td><td>${p.kv}</td><td class="sz">${szam(p.mva)}</td><td class="sz">${p.visszavonva ? 'visszavonva' : szam(p.kioszt)}</td><td>${p.ny.map((n) => esc(n[0])).join(', ') || '–'}</td></tr>`).join('')}
       <tr><td><b>Összesen</b></td><td></td><td class="sz"><b>${szam(cs.reduce((s, p) => s + p.mva, 0))}</b></td><td class="sz"><b>${szam(cs.reduce((s, p) => s + p.kioszt, 0))}</b></td><td></td></tr></tbody></table>
-      <p class="kicsi">MVA-értékek: ${biz('B')} (két forrás egyezik, és összegük kiadja a 702 / 253,9 MVA-t). Nyertesek: ${biz('V')} (economx).</p>
+      <p class="kicsi">MEKH összefoglaló értékelése, a holaszel.hu és az economx feldolgozásában ${biz('B')}.</p>
       <h4>Mi történt?</h4>
       <ul>
-        <li>${biz('B')} 46 pályázat jött, ebből 26 volt érvényes. Országosan több mint 2,5-szeres volt a túljelentkezés, mégis a kapacitás kétharmada kiosztatlan maradt.</li>
-        <li>${biz('B')} Az eredményhirdetés előtti napon kivették a <b>Szombathely OVIT</b> csomópontot (200 MVA), honvédelmi és természetvédelmi vizsgálatokra hivatkozva. Erre 15 pályázat érkezett, ezek érvénytelenné váltak.</li>
-        <li>${biz('B')} Ócsán (255 MVA) egyetlen pályázó 49 MVA-t vitt el verseny nélkül. Székesfehérvár Nyugatra nem jött ajánlat.</li>
-        <li>${biz('V')} A Greenergy-csoport (51%-ban KÉSZ Holding) négy csomóponton, 90/100 ponttal végzett elsőként, összesen 71,6 MVA-val. Az MVM Szélenergia Kft. nem nyert.</li>
+        <li>${biz('B')} A legtöbb pályázat, 15, Szombathely OVIT-ra jött (755 MVA igény a 200-ra). December 11-én a miniszter honvédelmi és környezetvédelmi jelzésre kivette a csomópontot, így mind a 15 érvénytelen lett.</li>
+        <li>${biz('B')} Ócsára (255 MVA) egyetlen pályázat jött, ez verseny nélkül, 10 ponttal nyert. 206 MVA kiosztatlan maradt. Székesfehérvár Nyugatra nem jött ajánlat.</li>
+        <li>${biz('B')} A legtöbb pont 90 volt. Négy Greenergy nevű cég érte el, mind a négy első lett a maga csomópontján. Az MVM öt pályázatából egy sem nyert.</li>
+        <li>${biz('V')} A nyertesek mögött kb. 350 MW szélerőmű és kb. 450 MWh tároló áll (holaszel.hu becslése).</li>
       </ul>
-      <div class="kerdes"><p><b>Amit a térkép mutat</b> ${biz('S')}: a kereslet ott volt, ahol a szél és a meglévő parkok (Vas, Kisalföld), a kínálat nagy része viszont Pest és Fejér megyében. Ezt a miniszter is „földrajzi eltérésnek” nevezte. Hogy Ócsánál a szélviszonyok, a 220 kV-os csatlakozás költsége vagy az agglomerációs telephelyhiány riasztott-e el, nyilvános adatból nem dönthető el.</p></div>`],
+      <div class="kerdes"><p><b>Amit a térkép mutat</b> ${biz('V')}: a kereslet ott volt, ahol a szél és a meglévő parkok (Vas, Kisalföld). A kiírt kapacitás nagy része viszont Pest és Fejér megyébe került. A Szél oldal számai szerint Ócsa a leggyengébb szelű csomópont.</p></div>`],
     ['Új kör (dec. 21.)', `<h2>Új kör: december 21.</h2>
       <ul>
         <li>${biz('V')} Kapitány István gazdasági és energetikai miniszter bejelentette, hogy december 21-én új szélerőművi pályázat indul, az 1. forduló tapasztalataival.</li>
         <li>${biz('V')} A Portfolio értesülése szerint kb. <b>400 MW</b>-ról lehet szó, és a feltételeket még az év vége előtt közzéteszik.</li>
-        <li>${biz('S')} Helyszínek: <b>még nem ismertek</b>. Kormányzati nyilatkozat szerint a kihasználatlan kapacitást „más helyszíneken” írják ki újra, ezért nem biztos, hogy az 1. forduló csomópontjai visszatérnek.</li>
+        <li>${biz('S')} Helyszínek: <b>még nem ismertek</b>. Kormányzati nyilatkozat szerint a kihasználatlan kapacitást „más helyszíneken” írják ki újra.</li>
         <li>${biz('V')} A helyi közösségek továbbra is egyszeri és éves hozzájárulást, illetve legfeljebb 25%-os tulajdonrészt kaphatnak.</li>
         <li>${biz('V')} Háttér: az Európai Bizottság állítólag kifogásolta a szombathelyi csomópont kivételét. A kormány szerint a mérföldkő a meghirdetett (nem a kiosztott) kapacitásra vonatkozik.</li>
       </ul>
       <p class="kerdes">Teendő: ha megjelenik a kiírás, a csomópontjait fel kell venni az <code>adat.js</code> fájlba (új „2. forduló” réteg).</p>`],
     ['Pályázati szabályok', `<h2>Az 1. forduló főbb szabályai</h2>
-      <p class="kicsi">Egy forrás összefoglalója alapján, a végleges kiírással nincs összevetve. Ezért az egész oldal ${biz('V')}.</p>
       <ul>
-        <li>Ajánlatonként legalább <b>14 MVA</b> betáplálás és 14 MW szélteljesítmény, egy csomópontra egy erőmű.</li>
-        <li>A telephely legalább 1 ha, és legfeljebb <b>19 km</b>-re lehet a csomóponttól (lásd a „19 km” réteget).</li>
-        <li>Cégcsoportonként legfeljebb 200 MVA összesen és 100 MVA csomópontonként.</li>
-        <li>Részvételi díj 3 millió Ft ajánlatonként. Ajánlati biztosíték: a referenciaérték 0,5%-a. A referenciaérték 406 millió Ft/MW, tehát kb. 2 millió Ft/MW. Teljesítési biztosíték legalább 2,5%, a döntéstől számított 15 napon belül.</li>
-        <li>Pontozás: 100 pont, energiatárolóért legfeljebb 15 pont (a maximumhoz a tároló a szélteljesítmény több mint 50%-a).</li>
-        <li>Energiaközösségek: legfeljebb 25%-os vételi jog.</li>
-        <li>Mérföldkövek: jogerős építési engedély 2030. január 1-ig, legkorábbi csatlakozás 2030. szeptember 30., kereskedelmi üzem legkésőbb 2032. szeptember 30.</li>
+        <li>${biz('B')} Ajánlatonként legalább <b>14 MVA</b> betáplálás (ezért maradt Kisbéren 1,7 és Komáromban 0,4 MVA kiosztatlanul). Egy csomópontra egy erőmű.</li>
+        <li>${biz('V')} A telephely legalább 1 ha, és legfeljebb <b>19 km</b>-re lehet a csomóponttól (lásd a „19 km” réteget).</li>
+        <li>${biz('V')} Cégcsoportonként legfeljebb 200 MVA összesen és 100 MVA csomópontonként.</li>
+        <li>${biz('V')} Részvételi díj 3 millió Ft ajánlatonként. Ajánlati biztosíték: a referenciaérték (406 millió Ft/MW) 0,5%-a, kb. 2 millió Ft/MW. Teljesítési biztosíték legalább 2,5%.</li>
+        <li>${biz('V')} Pontozás 100 pontból: energiatárolóért legfeljebb 15 pont, barnamezős telephelyért 10 pont (ezt senki nem kapta meg).</li>
+        <li>${biz('V')} Energiaközösségek: legfeljebb 25%-os vételi jog.</li>
+        <li>${biz('V')} Jogerős építési engedély 2030. január 1-ig, legkorábbi csatlakozás 2030. szeptember 30., kereskedelmi üzem legkésőbb 2032. szeptember 30.</li>
+        <li>${biz('B')} A csatlakozási jog nem állami támogatás, és az engedélyek alól sem mentesít.</li>
       </ul>
-      <h4>Ellentmondás a forrásokban</h4>
-      <p>${biz('S')} A nyári kormányzati közlemény még <b>15 MW / 15 MVA</b> minimumot és „legfeljebb 30%-os” állami vagy önkormányzati vételi jogot említett. A fenti összefoglaló 14 MVA-t és 25%-ot ír. Valószínűleg a tervezet és a végleges kiírás eltéréséről van szó. A Kisbéren maradt 1,7 MVA-s maradék a 14 MVA-s küszöbbel összhangban van.</p>`],
+      <p class="kicsi">A nyári kormányzati közlemény még 15 MW / 15 MVA minimumot írt. A MEKH eredménye a 14 MVA-s küszöböt igazolja, tehát a tervezet változott.</p>`],
     ['Bizonytalanságok', `<h2>Mit nem tud ez az oldal</h2>
       <ul>
-        <li>${biz('B')} <b>A pontok helye közelítő.</b> Minden jel a település közepén ül, nem a turbinák vagy az alállomás valódi helyén. Ugyanazon a településen lévő csomópontokat kézzel toltam szét.</li>
-        <li>${biz('S')} <b>A kis tételek.</b> A ≈330 MW-ból a 10 nagy park ${szam(nagySum)} MW. A maradék ≈${szam(330 - nagySum, 0)} MW kb. 25 kisebb helyszínen oszlik meg, ezekről csak névlista van (Wikidata, Wikipedia, The Wind Power). Lehet köztük leszerelt vagy egyturbinás tétel.</li>
-        <li>${biz('S')} <b>Turbinatípusok</b>: nincs ellenőrzött, nyilvános és ingyenes forrás, ezért nem tüntetem fel.</li>
-        <li>${biz('V')} <b>Termelési részarány</b>: az éves szélenergia-termelés a hazai áramtermelés néhány százaléka. Pontos, friss (MAVIR) számot nem találtam, ezért nem írok ki egyet.</li>
-        <li>${biz('S')} <b>Szélviszonyok</b>: nincs szélsebesség-réteg. Ha kell, a Global Wind Atlas 100 m-es adata lenne a következő lépés.</li>
+        <li>${biz('B')} <b>A pontok helye közelítő.</b> Minden jel a település közepén ül, nem a turbinák vagy az alállomás valódi helyén.</li>
+        <li>${biz('V')} <b>Parklista vs. MAVIR.</b> A 31 park összege 329,1 MW, a MAVIR szerint 325,1 MW. A 4 MW eltérés oka nem ismert.</li>
+        <li>${biz('V')} <b>A szélsebesség modell.</b> A Global Wind Atlas hosszú távú átlaga, hatszögre átlagolva. Domborzati részletek és egy-egy telek eltérhet tőle.</li>
+        <li>${biz('S')} <b>Turbinatípusok</b>: a flotta nagyrészt 2 MW-os, 90 m-es rotorú gép (holaszel.hu). Parkonkénti típust nem tüntetek fel.</li>
+        <li>${biz('S')} <b>Vadosfa (2024)</b>: csak egy sajtóforrás. A 700 MW-os csatlakozási jog sorsa nem tisztázott.</li>
       </ul>`],
-    ['Források', `<h2>Források</h2><ul>${Object.values(D.forrasok).map((f) => `<li><a href="${f.u}" target="_blank" rel="noopener">${esc(f.n)}</a></li>`).join('')}</ul>
-      <p class="kicsi">A megjelenés a stratégiai játékok térképeire utal, saját megvalósítás, külső könyvtár nélkül. Az adatok ${D.allapot}-i állapotot tükröznek.
-      Megyehatárok és település-körvonalak: OpenStreetMap közreműködők (ODbL) a geoHungary gyűjteményen át. Országhatár, folyók, tavak: Natural Earth (közkincs).</p>`]
+    ['Források', (() => {
+      const cs2 = {};
+      Object.values(D.forrasok).forEach((f) => (cs2[f.g || 'Egyéb'] ||= []).push(f));
+      const sor = ['Hivatalos', 'Mért', 'Modell', 'Összesítő', 'Sajtó', 'Térképalap'];
+      return `<h2>Források</h2>
+      <p class="kicsi">A holaszel.hu mintájára forrástípus szerint: <b>Hivatalos</b> (hatósági közlés), <b>Mért</b>, <b>Modell</b>, <b>Összesítő</b> (más feldolgozása), <b>Sajtó</b>. A holaszel.hu-tól vett adatoknál az ott megnevezett elsődleges forrást is jelzem, ahol elérhető.</p>
+      ${sor.filter((g) => cs2[g]).map((g) => `<h4>${g}</h4><ul>${cs2[g].map((f) => `<li><a href="${f.u}" target="_blank" rel="noopener">${esc(f.n)}</a></li>`).join('')}</ul>`).join('')}
+      <p class="kicsi">A megjelenés a stratégiai játékok térképeire utal, saját megvalósítás, külső könyvtár nélkül. Az adatok ${D.allapot}-i állapotot tükröznek.</p>`;
+    })()]
   ];
   const alnav = $('#alnav'), allap = $('#allap'), alm = $('#almanach'), almH = $('#almanachHatter');
   OLDALAK.forEach(([cim], i) => {
@@ -453,7 +520,7 @@
     else if (e.key === '0') illeszt();
     else if (e.key === 'a' || e.key === 'A') almanach(alm.hidden);
     else if (e.key === '?') $('#sugoGomb').click();
-    else if ('1234'.includes(e.key) && e.key.length === 1) retegAllit(['parkok', 'tender', 'sugar', 'jaras'][+e.key - 1]);
+    else if ('12345'.includes(e.key) && e.key.length === 1) retegAllit(['szel', 'parkok', 'tender', 'sugar', 'jaras'][+e.key - 1]);
     else if (e.key.startsWith('Arrow')) {
       const l = 60; tx += e.key === 'ArrowLeft' ? l : e.key === 'ArrowRight' ? -l : 0; ty += e.key === 'ArrowUp' ? l : e.key === 'ArrowDown' ? -l : 0; rajzol();
     } else return;

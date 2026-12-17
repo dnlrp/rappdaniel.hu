@@ -53,8 +53,10 @@ svg{display:block}
 .park:hover .lap,.park.kijelolt .lap{fill:#1b3150;stroke:#fff}
 .park.kis .lap{stroke:#7a8fae;fill:#121e33}
 .park.kis .lapat{stroke:#b9c6da}
+.helypont{fill:#e9f7ff;stroke:#0b1424;stroke-width:1.2}
 .vezeto{fill:none;stroke:#f2ecda;stroke-width:1.1;opacity:.95;filter:drop-shadow(0 0 1px #000)}
-.park:hover .vezeto{stroke:var(--szel);opacity:1}
+.park:hover .helypont{fill:#e9f7ff;stroke:#0b1424;stroke-width:1.2}
+.vezeto{stroke:var(--szel);opacity:1}
 .zaszlo rect{fill:#0c1628;stroke:var(--arany2);stroke-width:.7;rx:3}
 .zaszlo .mw{fill:var(--szel)}
 .zaszlo text{font:600 6.4px var(--test);fill:#f2ecda}

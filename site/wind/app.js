@@ -93,6 +93,7 @@
   Object.entries(szelUt).forEach(([szin, d]) => el('path', {d, fill: szin}, szelHexG));
   // helyi érték: a legközelebbi hatszög; és a 19 km-es körön belüli átlag/maximum
   const hexXY = A.hex.map(([c, r]) => hexKozep(c, r));
+  const KOZ = [hexXY.reduce((a, p) => a + p[0], 0) / hexXY.length, hexXY.reduce((a, p) => a + p[1], 0) / hexXY.length];
   function helyiSzel(x, y) {
     let b = Infinity, j = -1;
     hexXY.forEach(([hx, hy], i) => { const d = (hx - x) ** 2 + (hy - y) ** 2; if (d < b) { b = d; j = i; } });
@@ -105,7 +106,7 @@
   }
 
   // megyék: kattintható folt (összesítő) + szaggatott határ
-  const RT = window.RETEG || {halozat: {}, allomas: [], nemzeti: [], vedett: ''};
+  const RT = window.RETEG || {halozat: {}, allomas: []};
   const megyeFoltG = el('g', {class: 'megyefoltok'}, vilag);
   const megyeFolt = A.megyek.map((m, i) => {
     const p = el('path', {class: 'megyefolt', d: m.d}, megyeFoltG);
@@ -113,15 +114,8 @@
     tip(p, () => `<b>${esc(m.n)}</b><br><span style="color:var(--halk)">Kattints a megyei összesítőért</span>`);
     return p;
   });
-  // védett területek (OSM): nemzeti parkok és egyéb országos védett területek
-  const vedettG = el('g', {class: 'vedett rejtett'}, vilag);
-  el('path', {class: 'vedettegyeb', d: RT.vedett}, vedettG);
-  RT.nemzeti.forEach(([n, d, km2]) => {
-    const p = el('path', {class: 'np', d}, vedettG);
-    p.addEventListener('click', (e) => { if (mozdult) return; e.stopPropagation(); valaszt(null); npPanel(n, km2); });
-    tip(p, () => `<b>${esc(n)}</b><br>≈${szam(km2, 0)} km² védett terület`);
-  });
   const megyeG = el('g', {class: 'megyek'}, vilag);
+  A.megyek.forEach((m) => el('path', {class: 'megyealap', d: m.d}, megyeG));
   A.megyek.forEach((m) => el('path', {class: 'megyehatar', d: m.d}, megyeG));
   const vizG = el('g', {'clip-path': 'url(#orszagClip)'}, vilag);
   A.folyok.forEach((f) => el('path', {class: 'folyo', d: f.d, 'stroke-width': f.w >= 1 ? 2.4 : 1.2}, vizG));
@@ -183,17 +177,29 @@
     jelLista.push({g, x: t[0], y: t[1], prio: 0, tipus: 'jaras', reteg: 'jaras'});
   });
 
+  // megyenevek: a megye hatszögeinek súlypontjában
+  A.megyek.forEach((m, i) => {
+    let sx = 0, sy = 0, n = 0;
+    A.hex.forEach(([c, r, mi]) => { if (mi === i) { const [x, y] = hexKozep(c, r); sx += x; sy += y; n++; } });
+    if (!n) return;
+    const nev = m.n === 'Jász-Nagykun-Szolnok' ? 'Jász-N.-Szolnok' : m.n === 'Szabolcs-Szatmár-Bereg' ? 'Szabolcs-Sz.-B.' : m.n === 'Borsod-Abaúj-Zemplén' ? 'Borsod-A.-Z.' : m.n;
+    const g = el('g', {class: 'megyenev', 'data-reteg': 'megye'}, jelek);
+    const tx = el('text', {}, g); tx.textContent = nev.toUpperCase();
+    jelLista.push({g, x: sx / n, y: sy / n, prio: .5, tipus: 'megyenev', reteg: 'megye', mw: nev.length * 5.6 + 4});
+  });
+
   // szélparkok
   let kijelolt = null;
   D.parkok.forEach((p) => {
-    const t = tele(p.t); if (!t) return;
+    const t = p.xy || tele(p.t); if (!t) return;
     p.kis = p.mw < 3;
     const g = el('g', {class: 'park' + (p.kis ? ' kis' : ''), tabindex: 0, role: 'button', 'aria-label': p.nev, 'data-reteg': 'parkok'}, jelek);
     const r = p.kis ? 4.2 : 5 + Math.sqrt(p.mw) * 0.95;
-    el('circle', {class: 'lap', r}, g);
+    const ikon = el('g', {class: 'ikon'}, g);
+    el('circle', {class: 'lap', r}, ikon);
     const q = r * .78 / 8;
-    el('path', {class: 'lapat', d: `M0 ${.5 * q}V${8 * q}M0 0V${-6.6 * q}M0 0L${-5.7 * q} ${3.3 * q}M0 0L${5.7 * q} ${3.3 * q}`}, g);
-    const o = {g, x: t[0], y: t[1], prio: p.kis ? 2 : 5 + p.mw / 10, tipus: 'park', reteg: 'parkok', r, adat: p};
+    el('path', {class: 'lapat', d: `M0 ${.5 * q}V${8 * q}M0 0V${-6.6 * q}M0 0L${-5.7 * q} ${3.3 * q}M0 0L${5.7 * q} ${3.3 * q}`}, ikon);
+    const o = {g, x: t[0], y: t[1], prio: p.kis ? 2 : 5 + p.mw / 10, tipus: 'park', reteg: 'parkok', r, adat: p, ikon};
     if (p.mw >= 10) {
       const zg = el('g', {class: 'zaszlo'}, g);
       const mw = szam(p.mw) + ' MW', nev = p.t.toUpperCase();
@@ -217,7 +223,7 @@
     const r = 5 + Math.sqrt(p.mw) * 0.95, q = r * .78 / 8;
     el('circle', {class: 'lap', r}, g);
     el('path', {class: 'lapat', d: `M0 ${.5 * q}V${8 * q}M0 0V${-6.6 * q}M0 0L${-5.7 * q} ${3.3 * q}M0 0L${5.7 * q} ${3.3 * q}`}, g);
-    const o = {g, x: t[0] + (p.dx || 0), y: t[1] + (p.dy || 0), prio: 6, tipus: 'park', reteg: 'parkok', r, adat: p};
+    const o = {g, x: t[0] + (p.dx || 0), y: t[1] + (p.dy || 0), prio: 6, tipus: 'park', reteg: 'parkok', r, adat: p, eng: true};
     g.addEventListener('click', (e) => { e.stopPropagation(); valaszt(o); engPanel(p, o); });
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter') { valaszt(o); engPanel(p, o); } });
     tip(g, () => `<b>${esc(p.nev)}</b><br>Engedélyezett · ${szam(p.mw, 2)} MW`);
@@ -272,7 +278,31 @@
     if (rajzKert) return; rajzKert = true;
     requestAnimationFrame(() => { rajzKert = false; frissit(); });
   }
-  const reteg = {szel: true, parkok: true, tender: true, sugar: false, jaras: false, megye: true, vedett: false, halo: false};
+  const reteg = {szel: true, parkok: true, tender: true, sugar: false, jaras: false, megye: true, halo: false};
+  // klaszterek: kizoomolva az egymást takaró parkok és csomópontok egy jelbe húzódnak, nagyításra szétnyílnak
+  const klaszterek = [];
+  function csoportJel(i) {
+    if (klaszterek[i]) return klaszterek[i];
+    const g = el('g', {class: 'klaszter rejtett', tabindex: 0, role: 'button', 'aria-label': 'Csoport: szélparkok és csomópontok, nagyítás'}, jelek);
+    const c = {g, kor: el('circle', {class: 'kk'}, g), belso: el('circle', {class: 'kb'}, g), lapat: el('path', {class: 'kl'}, g), szam: el('text', {class: 'ksz'}, g)};
+    c.mwg = el('g', {}, g); c.mwr = el('rect', {class: 'kmwr', rx: 3, height: 10, y: -5}, c.mwg); c.mw = el('text', {class: 'kmw', y: 2.6}, c.mwg);
+    c.cg = el('g', {class: 'kcsp'}, g); el('path', {d: hatszog(6.5)}, c.cg); c.csz = el('text', {y: 2.6}, c.cg);
+    const nyit = () => {
+      tt.hidden = true;
+      let d = Infinity;
+      c.tagok.forEach((a, i) => c.tagok.slice(i + 1).forEach((b) => { d = Math.min(d, Math.hypot(a.x - b.x, a.y - b.y)); }));
+      zoomol(Math.max(1.7, Math.min(6, 60 / Math.max(d * k, .1))), c.X, c.Y);
+    };
+    g.addEventListener('click', (e) => { e.stopPropagation(); nyit(); });
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter') nyit(); });
+    tip(g, () => {
+      const pk = c.tagok.filter((o) => o.tipus === 'park'), cs = c.tagok.filter((o) => o.tipus === 'csp');
+      const sor = (o) => o.tipus === 'park' ? `${esc(o.adat.nev)}${o.eng ? ' (engedélyezett)' : ''}: ${szam(o.adat.mw, 2)} MW` :
+        `<span style="color:#f0c27a">${esc(o.adat.nev)}: ${o.adat.mva != null ? szam(o.adat.mva, 0) + ' MVA' : szam(o.adat.mw || 0) + ' MW'}${o.adat.visszavonva ? ' (visszavonva)' : ''}</span>`;
+      return `<b>${pk.length ? pk.length + ' szélpark' : ''}${pk.length && cs.length ? ' · ' : ''}${cs.length ? cs.length + ' csomópont' : ''}</b><br>${c.tagok.map(sor).join('<br>')}<br><span style="color:var(--halk)">Kattints a nagyításhoz</span>`;
+    });
+    klaszterek[i] = c; return c;
+  }
   function frissit() {
     vilag.setAttribute('transform', `translate(${tx},${ty}) scale(${k})`);
     const m = meret();
@@ -284,31 +314,90 @@
     const lathato = jelLista.filter((o) => !o.reteg || reteg[o.reteg]);
     jelLista.forEach((o) => { if (o.reteg && !reteg[o.reteg]) o.g.classList.add('rejtett'); });
     lathato.sort((a, b) => b.prio - a.prio);
+    // csoportosítás: a képernyőn egymásba érő park- és csomópontjelek egy jelbe olvadnak (összevonás, amíg van átfedés)
+    const nagy = Math.max(0, Math.min(1, (k / k0 - 1) / 3.5));
+    klaszterek.forEach((c) => c.g.classList.add('rejtett'));
+    let gy = [];
     lathato.forEach((o) => {
+      o.csoportban = false;
+      if (o.tipus !== 'park' && o.tipus !== 'csp') return;
+      const X = o.x * k + tx, Y = o.y * k + ty;
+      if (X < -60 || Y < -60 || X > m.width + 60 || Y > m.height + 60) return;
+      if (o.ikon) { o.f = (o.adat.kis ? .8 : .7) + (o.adat.kis ? .2 : .3) * nagy; o.rE = o.r * o.f; }
+      gy.push({t: [o], X, Y, r: (o.rE || o.r) * s, w: o.tipus === 'park' ? o.adat.mw || 1 : 3});
+    });
+    const res = 5 * s, cr = (t) => (9 + 2.4 * Math.sqrt(t.length)) * s;
+    for (;;) {
+      let leg = null;
+      for (let i = 0; i < gy.length; i++) for (let j = i + 1; j < gy.length; j++) {
+        const a = gy[i], b = gy[j], d = Math.hypot(a.X - b.X, a.Y - b.Y) - a.r - b.r - res;
+        if (d < 0 && (!leg || d < leg.d)) leg = {i, j, d};
+      }
+      if (!leg) break;
+      const a = gy[leg.i], b = gy[leg.j], w = a.w + b.w, t = a.t.concat(b.t);
+      gy.splice(leg.j, 1);
+      gy[leg.i] = {t, X: (a.X * a.w + b.X * b.w) / w, Y: (a.Y * a.w + b.Y * b.w) / w, w, r: cr(t) + 4 * s};
+    }
+    let ci = 0;
+    gy.filter((q) => q.t.length > 1).forEach((q) => {
+      const c = csoportJel(ci++); c.tagok = q.t; c.X = q.X; c.Y = q.Y;
+      q.t.forEach((o) => { o.csoportban = true; o.g.classList.add('rejtett'); });
+      const pk = q.t.filter((o) => o.tipus === 'park'), ncs = q.t.length - pk.length;
+      const r = 9 + 2.4 * Math.sqrt(q.t.length);
+      c.kor.setAttribute('r', r); c.belso.setAttribute('r', r - 2.6);
+            const hy = -r * .36, L = r * .3; c.lapat.setAttribute('d', pk.length ? `M0 ${hy}v${-L}M0 ${hy}l${-L * .87} ${L * .5}M0 ${hy}l${L * .87} ${L * .5}` : '');
+      c.szam.textContent = q.t.length; c.szam.setAttribute('y', pk.length ? r * .5 + 1.5 : 3.6);
+      const mw = pk.reduce((a, o) => a + o.adat.mw, 0);
+      c.mwg.style.display = pk.length ? '' : 'none';
+      if (pk.length) {
+        const t = szam(mw, 0) + ' MW', w = t.length * 4.3 + 7;
+        c.mw.textContent = t; c.mwr.setAttribute('width', w); c.mwr.setAttribute('x', -w / 2);
+        c.mwg.setAttribute('transform', `translate(0,${(r + 7).toFixed(1)})`);
+      }
+      c.cg.style.display = ncs ? '' : 'none';
+      if (ncs) { c.csz.textContent = ncs; c.cg.setAttribute('transform', `translate(${(r * .78).toFixed(1)},${(-r * .78).toFixed(1)})`); }
+      c.g.setAttribute('transform', `translate(${q.X.toFixed(1)},${q.Y.toFixed(1)}) scale(${s.toFixed(3)})`);
+      c.g.classList.remove('rejtett');
+      foglalt.push({x: q.X - r * s, y: q.Y - r * s, w: 2 * r * s, h: (2 * r + 13) * s});
+    });
+    lathato.forEach((o) => {
+      if (o.csoportban) return;
       const X = o.x * k + tx, Y = o.y * k + ty;
       const kint = X < -60 || Y < -60 || X > m.width + 60 || Y > m.height + 60 || !!(o.minK && k < k0 * o.minK);
       o.g.classList.toggle('rejtett', kint);
       if (kint) return;
       o.g.setAttribute('transform', `translate(${X.toFixed(1)},${Y.toFixed(1)}) scale(${s.toFixed(3)})`);
-      if (o.r) foglalt.push({x: X - o.r * s, y: Y - o.r * s, w: 2 * o.r * s, h: 2 * o.r * s});
+      if (o.ikon) o.ikon.setAttribute('transform', `scale(${o.f.toFixed(3)})`);
+      const rE = o.rE || o.r;
+      if (rE) foglalt.push({x: X - rE * s, y: Y - rE * s, w: 2 * rE * s, h: 2 * rE * s});
     });
     lathato.forEach((o) => {
       if (o.g.classList.contains('rejtett')) return;
       const X = o.x * k + tx, Y = o.y * k + ty;
+      if (o.csoportban) return;
       if (o.zaszlo) {
-        // zászló: jobbra, balra, fölé vagy alá – ahol elfér
-        const w = o.zw * s, h = 12 * s, r = o.r * s;
-        const helyek = [[r + 3, -h / 2], [-r - 3 - w, -h / 2], [-w / 2, -r - 3 - h], [-w / 2, r + 3]];
-        let jo = null;
-        for (const [dx, dy] of helyek) { const b = {x: X + dx, y: Y + dy, w, h}; if (!utkozik(b)) { jo = [dx, dy]; foglalt.push(b); break; } }
-        o.zaszlo.style.display = jo ? '' : 'none';
-        if (jo) o.zaszlo.setAttribute('transform', `translate(${jo[0] / s},${jo[1] / s + 6})`);
+        // címke a park mellett: előbb jobbra, aztán balra; ha sehol nem fér el, nagyításig rejtve
+        const ri = o.rE * s, w = o.zw * s, h = 12 * s;
+        let hely = null;
+        for (const jobb of [true, false]) {
+          const bx = jobb ? X + ri + 2 : X - ri - 2 - w, b = {x: bx, y: Y - h / 2, w, h};
+          if (!utkozik(b)) { hely = [jobb, b]; break; }
+        }
+        o.zaszlo.style.display = hely ? '' : 'none';
+        if (hely) {
+          foglalt.push(hely[1]);
+          o.zaszlo.setAttribute('transform', `translate(${(hely[0] ? o.rE + 2 / s : -o.rE - 2 / s - o.zw).toFixed(1)},0)`);
+        }
       } else if (o.felirat) {
         const w = o.fw * s, h = 9 * s, b = {x: X - w / 2, y: Y + (o.r + 4) * s, w, h};
         const ok = !utkozik(b); o.felirat.style.display = ok ? '' : 'none'; if (ok) foglalt.push(b);
       } else if (o.cimke) {
         const b = {x: X, y: Y - 6 * s, w: o.cw * s, h: o.ch * s};
         const ok = !utkozik(b); o.g.classList.toggle('rejtett', !ok); if (ok) foglalt.push(b);
+      } else if (o.tipus === 'megyenev') {
+        const w = o.mw * s, b = {x: X - w / 2, y: Y - 5 * s, w, h: 9 * s};
+        const ok = !utkozik(b); o.g.classList.toggle('rejtett', !ok); if (ok) foglalt.push(b);
+        if (ok) o.g.setAttribute('transform', `translate(${X.toFixed(1)},${Y.toFixed(1)}) scale(${s.toFixed(3)})`);
       } else if (o.tipus === 'jaras') {
         const w = 40 * s, b = {x: X - w / 2, y: Y - 13 * s, w, h: 8 * s};
         const ok = !utkozik(b); o.g.classList.toggle('rejtett', !ok); if (ok) foglalt.push(b);
@@ -373,7 +462,6 @@
     if (n === 'jaras') jarasG.classList.toggle('rejtett', !reteg.jaras);
     if (n === 'szel') szelHexG.classList.toggle('rejtett', !reteg.szel);
     if (n === 'megye') { megyeG.classList.toggle('rejtett', !reteg.megye); megyeFoltG.classList.toggle('rejtett', !reteg.megye); if (!reteg.megye) megyeJelol(null); }
-    if (n === 'vedett') vedettG.classList.toggle('rejtett', !reteg.vedett);
     if (n === 'halo') haloG.classList.toggle('rejtett', !reteg.halo);
     jelmagyarazat(); rajzol();
   }
@@ -389,6 +477,7 @@
       <div class="sor kicsi">Átlagos szélsebesség 150 m-en, modell (GWA) ${biz('V')}</div>`;
     if (reteg.parkok) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="#0c1628" stroke="#7fd3ff"/><path d="M0 .5V6.5M0 0V-5.5M0 0L-4.7 2.7M0 0L4.7 2.7" stroke="#e9f7ff" stroke-width="1.3" stroke-linecap="round"/></svg>Működő szélpark, méret ~ MW</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="5" fill="#121e33" stroke="#7a8fae"/></svg>3 MW alatti, egy-két torony</div>
+      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9.5" fill="#0c1628" stroke="#7fd3ff" stroke-width="2"/><text y="3.5" text-anchor="middle" font-size="9" font-weight="700" fill="#e9f7ff">3</text></svg>Csoport: szám = jelek, kék = park MW, sárga = csomópontok; kattintásra nagyít</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="#0c1628" stroke="#8ee08e" stroke-dasharray="3 2"/></svg>Jogerős engedély, még nem épült</div>`;
     if (reteg.tender) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e3c27a"/><circle r="6.5" fill="none" stroke="#ffffff30" stroke-width="2.4"/><circle r="6.5" fill="none" stroke="#f0a24a" stroke-width="2.4" stroke-dasharray="25 41" transform="rotate(-90)"/></svg>Csomópont: szám = meghirdetett MVA, ív = kiosztott rész</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e2675a" stroke-dasharray="2 1.5"/><path d="M-4-4L4 4M4-4L-4 4" stroke="#e2675a" stroke-width="1.6"/></svg>Visszavont csomópont</div>
@@ -396,12 +485,10 @@
     if (reteg.sugar) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="rgba(255,79,216,.3)" stroke="#ff4fd8" stroke-width="2" stroke-dasharray="4 2.5"/></svg>19 km: ennyire lehet a park a csomóponttól ${biz('V')}</div>`;
     if (reteg.jaras) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="M-8 6L-5-7 7-5 8 7z" fill="rgba(180,140,240,.45)" stroke="#d6c2ff"/></svg>Könnyített járás székhelye (nem a járás határa)</div>`;
     if (reteg.megye) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="M-9-5L-2-8 4-4 9-6V6L3 8-3 5-9 7z" fill="none" stroke="#fff5d7aa" stroke-dasharray="3 2"/></svg>Megyehatár: kattints a megyére az összesítőért</div>`;
-    if (reteg.vedett) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><rect x="-9" y="-7" width="18" height="14" rx="2" fill="rgba(46,160,90,.5)" stroke="#7fe0a0"/></svg>Nemzeti park (védett terület) ${biz('V')}</div>
-      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><rect x="-9" y="-7" width="18" height="14" rx="2" fill="rgba(150,210,120,.3)" stroke="rgba(180,235,160,.7)"/></svg>Tájvédelmi körzet, természetvédelmi terület, természeti emlék</div>`;
     if (reteg.halo) h += `<div class="sor"><svg width="22" height="12" viewBox="0 0 22 12"><path d="M1 3h20" stroke="#c77dff" stroke-width="3"/><path d="M1 9h20" stroke="#ff5d5d" stroke-width="2.2"/></svg>750 kV · 400 kV</div>
       <div class="sor"><svg width="22" height="12" viewBox="0 0 22 12"><path d="M1 3h20" stroke="#ffa94d" stroke-width="1.7"/><path d="M1 9h20" stroke="#8ec5ff" stroke-width="1.1"/></svg>220 kV · 120–132 kV</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><rect x="-4" y="-4" width="8" height="8" rx=".7" fill="#0c1628" stroke="#ff5d5d" stroke-width="1.3"/></svg>Alállomás (a 132 kV-osak nagyítva) ${biz('V')}</div>`;
-    h += `<div class="meta">Állapot: ${D.allapot} A pontok a település közepén ülnek, nem a turbinák vagy az alállomás helyén. Források: Almanach.</div>`;
+    h += `<div class="meta">Állapot: ${D.allapot} A működő parkok az OSM-turbinák súlypontján, a csomópontok és engedélyek a település közepén ülnek. Kizoomolva a közeli jelek csoportba húzódnak, nagyításra szétnyílnak. Források: Almanach.</div>`;
     jm.innerHTML = h;
     jm.querySelector('.csuk').onclick = () => { jm.classList.toggle('zart'); jelmagyarazat(); };
   }
@@ -417,12 +504,12 @@
   }
   const szelSor = (x, y) => { const v = helyiSzel(x, y); return v ? `<dt>Szél 150 m-en</dt><dd>≈${ms(v)} m/s <span class="biz V">modell</span></dd>` : ''; };
   function parkPanel(p) {
-    const t = tele(p.t);
+    const t = p.xy ? [p.xy[0], p.xy[1], +(p.xy[0] / (A.cos * A.k) + A.lon0).toFixed(3), +(A.lat0 - p.xy[1] / A.k).toFixed(3)] : tele(p.t);
     panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">Működő szélerőmű · ${esc(p.megye)} megye ${biz(p.biz)}</div>
       <dl><dt>Teljesítmény</dt><dd>${szam(p.mw, 2)} MW</dd><dt>Tornyok</dt><dd>${p.db} db (átlag ${szam(p.mw / p.db, 2)} MW/db)</dd><dt>Üzembe helyezés</dt><dd>${p.ev}</dd>
       ${szelSor(t[0], t[1])}</dl>
       <p class="megj">Részesedés az MSZÉT-féle 329,3 MW-os összesből: <b>${szam(p.mw / 329.3 * 100)}%</b>.</p>${p.m ? `<p class="megj">${esc(p.m)}</p>` : ''}
-      <p class="megj kicsi" style="color:var(--halk)">Hely: ${t[3]}° É, ${t[2]}° K (a település közepe). A szélsebesség hosszú távú modellezett átlag, nem mérés.</p>` + forrasHTML([...p.f, 'gwa']));
+      <p class="megj kicsi" style="color:var(--halk)">Hely: ${t[3]}° É, ${t[2]}° K (az OSM-ben a település határán belül jelölt turbinák súlypontja). A szélsebesség hosszú távú modellezett átlag, nem mérés.</p>` + forrasHTML([...p.f, 'gwa']));
   }
   function engPanel(p, o) {
     panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">Jogerős építési engedély, még nem épült ${biz(p.biz)}</div>
@@ -470,13 +557,6 @@
       <p class="megj kicsi" style="color:var(--halk)">A szél modellérték (GWA), a megye hatszögeire átlagolva ${biz('V')}. A csomópontok és engedélyek megyéjét a település közepe alapján számolom. Az alállomások az OSM szerint ${biz('V')}.</p>
       ${forrasHTML(['mszet', 'osmT', 'mekhE', 'gwa', 'osmH'])}`);
   }
-  function npPanel(n, km2) {
-    panel(`<h2>${esc(n)}</h2><div class="alcimsor">Nemzeti park · védett terület ${biz('V')}</div>
-      <dl><dt>Terület (térképi)</dt><dd>≈${szam(km2, 0)} km²</dd></dl>
-      <p class="megj">A nemzeti park <b>védett területe</b> az OSM szerint, egyszerűsített körvonallal. Ez nem a nemzeti park igazgatóság működési területe: az megyényi nagyságú, és nyílt térképi adatként nem találtam meg.</p>
-      <p class="megj kicsi" style="color:var(--halk)">Szélerőmű védett területen az engedélyezésben külön vizsgálatot igényel; a könnyített járási szabályok itt nem érvényesek.</p>
-      ${forrasHTML(['osmH'])}`);
-  }
   function allomasPanel(a, o) {
     const [x, y, kv, nev, op] = a;
     let leg = null; D.csomopontok.forEach((p) => { const [px, py] = cspPont(p); const d = Math.hypot(px - x, py - y) / KM; if (!leg || d < leg.d) leg = {p, d}; });
@@ -496,7 +576,7 @@
   const nyugat = D.parkok.filter((p) => ['Győr-Moson-Sopron', 'Komárom-Esztergom', 'Vas'].includes(p.megye)).reduce((s, p) => s + p.mw, 0);
   const cs = D.csomopontok;
   const cspSzel = cs.map((p) => { const [x, y] = cspPont(p); return {p, h: helyiSzel(x, y), k: korSzel(x, y, R19)}; });
-  const parkSzel = (() => { let s = 0, w = 0; D.parkok.forEach((p) => { const t = tele(p.t); const v = helyiSzel(t[0], t[1]); if (v) { s += v * p.mw; w += p.mw; } }); return s / w; })();
+  const parkSzel = (() => { let s = 0, w = 0; D.parkok.forEach((p) => { const t = p.xy || tele(p.t); const v = helyiSzel(t[0], t[1]); if (v) { s += v * p.mw; w += p.mw; } }); return s / w; })();
   const orszSzel = SZEL.filter(Boolean).reduce((a, b) => a + b, 0) / SZEL.filter(Boolean).length / 10;
   const OLDALAK = [
     ['Helyzetkép', `<h2>Helyzetkép</h2>
@@ -558,11 +638,11 @@
       <p class="kicsi">A nyári kormányzati közlemény még 15 MW / 15 MVA minimumot írt. A MEKH eredménye a 14 MVA-s küszöböt igazolja, tehát a tervezet változott.</p>`],
     ['Bizonytalanságok', `<h2>Mit nem tud ez az oldal</h2>
       <ul>
-        <li>${biz('B')} <b>A pontok helye közelítő.</b> Minden jel a település közepén ül, nem a turbinák vagy az alállomás valódi helyén.</li>
+        <li>${biz('B')} <b>A pontok helye közelítő.</b> A működő parkok az OSM-ben az adott település határán belül jelölt turbinák súlypontján ülnek; a csomópontok és az engedélyes parkok a település közepén, nem az alállomás vagy a turbinák helyén.</li>
         <li>${biz('V')} <b>Komárom-Esztergom bontása.</b> Az MSZÉT 2011-es táblázata itt hiányos (Kocs 7 tornya teljesítmény nélkül, soronként csak 296,9 MW jön ki a 329,3-ból). Ács, Kisigmánd és Nagyigmánd toronyszáma ezért az OSM-ből jön, a teljesítmény toronyszám × 2 MW. Az így kapott 328,9 MW összeg egyezik az MSZÉT összesítőjével, de a parkok közti határ településhatár szerinti közelítés.</li>
         <li>${biz('V')} <b>A szélsebesség modell.</b> A Global Wind Atlas hosszú távú átlaga, hatszögre átlagolva. Domborzati részletek és egy-egy telek eltérhet tőle.</li>
         <li>${biz('S')} <b>Turbinatípusok</b>: az MSZÉT-lista szerint a gépek többsége 2 MW-os. Típust és rotorméretet nem tüntetek fel.</li>
-        <li>${biz('V')} <b>Hálózat és védett területek</b>: OpenStreetMap, közösségi adat. A vezetékek feszültsége és az alállomások neve hiányos lehet; ez nem a MAVIR hivatalos térképe. A nemzeti parkok a védett területüket mutatják, nem az igazgatóságok működési területét. Natura 2000 területek nincsenek fent: nyílt, elérhető forrást nem találtam hozzájuk.</li>
+        <li>${biz('V')} <b>Hálózat</b>: OpenStreetMap, közösségi adat. A vezetékek feszültsége és az alállomások neve hiányos lehet; ez nem a MAVIR hivatalos térképe.</li>
         <li>${biz('S')} <b>Vadosfa (2024)</b>: csak egy sajtóforrás. A 700 MW-os csatlakozási jog sorsa nem tisztázott.</li>
       </ul>`],
     ['Források', (() => {
@@ -605,7 +685,7 @@
     else if (e.key === '0') illeszt();
     else if (e.key === 'a' || e.key === 'A') almanach(alm.hidden);
     else if (e.key === '?') $('#sugoGomb').click();
-    else if ('12345678'.includes(e.key) && e.key.length === 1) retegAllit(['szel', 'parkok', 'tender', 'sugar', 'jaras', 'megye', 'vedett', 'halo'][+e.key - 1]);
+    else if ('1234567'.includes(e.key) && e.key.length === 1) retegAllit(['szel', 'parkok', 'tender', 'sugar', 'jaras', 'megye', 'halo'][+e.key - 1]);
     else if (e.key.startsWith('Arrow')) {
       const l = 60; tx += e.key === 'ArrowLeft' ? l : e.key === 'ArrowRight' ? -l : 0; ty += e.key === 'ArrowUp' ? l : e.key === 'ArrowDown' ? -l : 0; rajzol();
     } else return;

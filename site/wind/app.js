@@ -81,7 +81,7 @@
     (csoportok[alap + fok] ||= {szin: alap, fok, d: ''}).d += hexUt(x, y);
   });
   const hexG = el('g', {class: 'hex'}, vilag);
-  Object.values(csoportok).forEach((g) => el('path', {d: g.d, fill: g.szin, style: `filter:brightness(${[.92, 1, 1.08][g.fok]})`}, hexG));
+  Object.values(csoportok).forEach((g) => el('path', {d: g.d, fill: g.szin, style: `filter:brightness(${[.8, 1, 1.2][g.fok]})`}, hexG));
 
   // szélsebesség (Global Wind Atlas, 150 m) – hatszögenként, sávokba sorolva
   const SZEL = window.SZEL || [];
@@ -107,21 +107,21 @@
 
   // megyék: kattintható folt (összesítő) + szaggatott határ
   const RT = window.RETEG || {halozat: {}, allomas: []};
-  const megyeFoltG = el('g', {class: 'megyefoltok'}, vilag);
+  const megyeFoltG = el('g', {class: 'megyefoltok rejtett'}, vilag);
   const megyeFolt = A.megyek.map((m, i) => {
     const p = el('path', {class: 'megyefolt', d: m.d}, megyeFoltG);
     p.addEventListener('click', (e) => { if (mozdult) return; e.stopPropagation(); valaszt(null); megyeJelol(i); megyePanel(i); });
     tip(p, () => `<b>${esc(m.n)}</b><br><span style="color:var(--halk)">Kattints a megyei összesítőért</span>`);
     return p;
   });
-  const megyeG = el('g', {class: 'megyek'}, vilag);
+  const megyeG = el('g', {class: 'megyek rejtett'}, vilag);
   A.megyek.forEach((m) => el('path', {class: 'megyealap', d: m.d}, megyeG));
   A.megyek.forEach((m) => el('path', {class: 'megyehatar', d: m.d}, megyeG));
   const vizG = el('g', {'clip-path': 'url(#orszagClip)'}, vilag);
   A.folyok.forEach((f) => el('path', {class: 'folyo', d: f.d, 'stroke-width': f.w >= 1 ? 2.4 : 1.2}, vizG));
   A.tavak.forEach((t) => el('path', {class: 'to', d: t.d}, vilag));
   // nagyfeszültségű hálózat (OSM)
-  const haloG = el('g', {class: 'halo rejtett'}, vilag);
+  const haloG = el('g', {class: 'halo'}, vilag);
   [120, 220, 400, 750].forEach((kv) => RT.halozat[kv] && el('path', {class: 'vezetek v' + kv, d: RT.halozat[kv]}, haloG));
   el('path', {class: 'orszaghatar', d: megyeUt, mask: 'url(#kulso)'}, vilag);
   const pontBenne = (i, x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; return megyeFolt[i].isPointInFill(p); };
@@ -153,7 +153,7 @@
     const g = el('g', {class: 'allomas a' + kv, tabindex: 0, role: 'button', 'aria-label': (nev || 'Alállomás') + ', ' + kv + ' kV'}, jelek);
     const r = kv >= 400 ? 4 : kv >= 220 ? 3.3 : 2.5;
     el('rect', {x: -r, y: -r, width: 2 * r, height: 2 * r, rx: .7}, g);
-    const o = {g, x, y, prio: kv / 100, tipus: 'allomas', reteg: 'halo', r: r + .5, adat: a, minK: kv >= 220 ? 0 : 2.2};
+    const o = {g, x, y, prio: kv / 100, tipus: 'allomas', reteg: 'halo', r: r + .5, adat: a, minK: kv >= 220 ? 0 : 3.5};
     g.addEventListener('click', (e) => { e.stopPropagation(); valaszt(o); allomasPanel(a, o); });
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter') { valaszt(o); allomasPanel(a, o); } });
     tip(g, () => `<b>${esc(nev || 'Névtelen alállomás')}</b><br>${kv === 120 ? '120–132' : kv} kV · OSM`);
@@ -278,7 +278,7 @@
     if (rajzKert) return; rajzKert = true;
     requestAnimationFrame(() => { rajzKert = false; frissit(); });
   }
-  const reteg = {szel: true, parkok: true, tender: true, sugar: false, jaras: false, megye: true, halo: false};
+  const reteg = {szel: true, parkok: true, tender: true, sugar: false, jaras: false, megye: false, halo: true};
   // klaszterek: kizoomolva az egymást takaró parkok és csomópontok egy jelbe húzódnak, nagyításra szétnyílnak
   const klaszterek = [];
   function csoportJel(i) {
@@ -326,8 +326,10 @@
       if (o.ikon) { o.f = (o.adat.kis ? .8 : .7) + (o.adat.kis ? .2 : .3) * nagy; o.rE = o.r * o.f; }
       gy.push({t: [o], X, Y, r: (o.rE || o.r) * s, w: o.tipus === 'park' ? o.adat.mw || 1 : 3});
     });
-    const res = 5 * s, cr = (t) => (9 + 2.4 * Math.sqrt(t.length)) * s;
-    for (;;) {
+    // kizoomolva az egymásba érő jelek összevonása
+    const res = 2 * s, cr = (t) => (9 + 2.4 * Math.sqrt(t.length)) * s;
+    // kb. 2x nagyítás fölött már nincs összevonás: ott minden park és csomópont külön látszik
+    for (; k / k0 < 1.9;) {
       let leg = null;
       for (let i = 0; i < gy.length; i++) for (let j = i + 1; j < gy.length; j++) {
         const a = gy[i], b = gy[j], d = Math.hypot(a.X - b.X, a.Y - b.Y) - a.r - b.r - res;
@@ -336,7 +338,7 @@
       if (!leg) break;
       const a = gy[leg.i], b = gy[leg.j], w = a.w + b.w, t = a.t.concat(b.t);
       gy.splice(leg.j, 1);
-      gy[leg.i] = {t, X: (a.X * a.w + b.X * b.w) / w, Y: (a.Y * a.w + b.Y * b.w) / w, w, r: cr(t) + 4 * s};
+      gy[leg.i] = {t, X: (a.X * a.w + b.X * b.w) / w, Y: (a.Y * a.w + b.Y * b.w) / w, w, r: cr(t)};
     }
     let ci = 0;
     gy.filter((q) => q.t.length > 1).forEach((q) => {

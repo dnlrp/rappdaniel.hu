@@ -7,7 +7,7 @@ window.ADAT = {
   allapot: '2026. december 17.',
 
   forrasok: {
-    mekhE:  {n: 'MEKH – összefoglaló értékelés a pályázat eredményéről (2026-12-13)', u: 'https://mekh.hu/osszefoglalo-ertekeles-a-kozep--es-nagyfeszultsegu-halozaton-elerheto-szabad-kapacitasok-kiosztasara-kiirt-palyazat-eredmenyerol', g: 'Hivatalos'},
+    mekhE:  {n: 'MEKH – összefoglaló értékelés a pályázat eredményéről, 1–2. melléklettel (2026-12-13)', u: 'https://mekh.hu/osszefoglalo-ertekeles-a-kozep--es-nagyfeszultsegu-halozaton-elerheto-szabad-kapacitasok-kiosztasara-kiirt-palyazat-eredmenyerol', g: 'Hivatalos'},
     mekhB:  {n: 'MEKH – bontási dokumentumok (2026-11-03)', u: 'https://mekh.hu/bontasi-dokumentumok-', g: 'Hivatalos'},
     mszet:  {n: 'Magyar Szélenergia Társaság – Statisztika: magyarországi szélerőművek (2011-04, archív; a Wikipédia „Magyarországi szélerőművek listája” táblázata ezt közli)', u: 'https://web.archive.org/web/20110413151102/http://www.mszet.hu/index.php?mid=53', g: 'Összesítő'},
     emaps:  {n: 'Electricity Maps – Grid in review 2025: Hungary (termelési és fogyasztási részarány)', u: 'https://www.electricitymaps.com/grid-in-review-2025/hungary', g: 'Mért'},
@@ -29,6 +29,7 @@ window.ADAT = {
     hvg:    {n: 'hvg, 2026-12-13 – Szombathely OVIT kivétele', u: 'https://hvg.hu/gazdasag/20261213_szeleromutender-szombathely-csatlakozasi-pont-kihuzas-mekh', g: 'Sajtó'},
     portU:  {n: 'Portfolio, 2026-12-16 – újabb ~400 MW-os kör', u: 'https://www.portfolio.hu/gazdasag/20261216/ezt-nem-lattuk-jonni-ujabb-csavar-a-magyar-szeleromuvek-ugyeben-valamiert-nagyon-siet-a-kormany-884096', g: 'Sajtó'},
     alon:   {n: 'alon.hu – december 21-én új pályázat (Kapitány I.)', u: 'https://www.alon.hu/orszagos-hirek/2026/12/december-21-en-ujabb-szeleromu-palyazat-indul-fontos-bejelentest-tett-a-miniszter', g: 'Sajtó'},
+    osmT:   {n: 'OpenStreetMap szélturbinák (generator:source=wind), az Overture Maps 2026-12-16-i kiadásából (ODbL)', u: 'https://www.openstreetmap.org/', g: 'Térképalap'},
     osm:    {n: 'OpenStreetMap / geoHungary – megye- és településhatárok (ODbL)', u: 'https://github.com/wuerdo/geoHungary', g: 'Térképalap'},
     ne:     {n: 'Natural Earth – folyók, tavak (közkincs)', u: 'https://www.naturalearthdata.com/', g: 'Térképalap'}
   },
@@ -37,7 +38,7 @@ window.ADAT = {
   hozam: [
     {ik: 'turbina', v: '≈325 MW', c: 'Beépített szélkapacitás', biz: 'B', tipus: 'Statisztika', f: ['ecoxK', 'vgB', 'telex', 'mszet'],
      m: 'Az Energiaklub 325 MW-ot, a Világgazdaság a legfrissebb hálózati statisztika alapján 323,3 MW-ot, a Telex 330 MW-ot ír. Az MSZÉT 2011-es összesítése 329,3 MW. 2011 óta lényegében változatlan.'},
-    {ik: 'park', v: '37 erőmű · 172 torony', c: 'Működő szélerőművek', biz: 'V', tipus: 'Statisztika', f: ['mszet'], m: 'Az MSZÉT 2011-es összesítése szerint. A térképen 32 település szerepel. A soronkénti táblázat Komárom-Esztergomban hiányos (Kocs 7 tornya teljesítmény nélkül), ezért a parkonkénti összeg csak 296,9 MW.'},
+    {ik: 'park', v: '31 park · 172 torony', c: 'Működő szélparkok', biz: 'V', tipus: 'Statisztika', f: ['mszet', 'osmT'], m: 'Az MSZÉT 2011-es listája településenként összevonva (31 helyszín, 172 torony). Komárom-Esztergomban a táblázat hiányos, ott a toronyszám az OSM-ből jön: 70 torony, ami 2 MW-os gépekkel 141 MW, és így az országos összeg 328,9 MW, közel az MSZÉT saját 329,3 MW-os összesítőjéhez.'},
     {ik: 'termeles', v: '1,7%', c: 'A hazai áramtermelésből (2025)', biz: 'V', tipus: 'Mért', f: ['emaps'],
      m: 'Electricity Maps: 2025-ben a hazai termelés 1,7%-a (0,3 százalékponttal kevesebb, mint 2024-ben). A fogyasztásban, az importot is követve, 3,9%.'},
     {ik: 'cel', v: '4 000 MW', c: 'Kormányzati cél', biz: 'B', tipus: 'Bejelentés', f: ['telex', 'schoen', 'alon'], m: 'Kiírás 2030-ig. Az 1. forduló szerint a kereskedelmi üzemnek legkésőbb 2032. szeptember 30-ig kell indulnia.'},
@@ -49,10 +50,10 @@ window.ADAT = {
   /* Működő szélerőművek településenként: az MSZÉT 2011-es listája (a Wikipédia táblázatán keresztül), bővítésekkel összevonva. */
   parkok: [
     {t: 'Levél', nev: 'Levél', megye: 'Győr-Moson-Sopron', mw: 48, db: 24, ev: '2006, 2008', biz: 'V', f: ['mszet']},
-    {t: 'Ács', nev: 'Ács', megye: 'Komárom-Esztergom', mw: 14, db: 7, ev: '2008, 2010', biz: 'S', f: ['mszet'], m: 'Az MSZÉT 2011-es táblázata szerint. A Komárom-Esztergom megyei sorok hiányosak (Kocs 7 tornya teljesítmény nélkül), a valós megoszlás eltérhet.'},
-    {t: 'Kisigmánd', nev: 'Kisigmánd', megye: 'Komárom-Esztergom', mw: 50, db: 25, ev: '2009', biz: 'S', f: ['mszet'], m: 'Az MSZÉT 2011-es táblázata szerint. A Komárom-Esztergom megyei sorok hiányosak (Kocs 7 tornya teljesítmény nélkül), a valós megoszlás eltérhet.'},
+    {t: 'Ács', nev: 'Ács', megye: 'Komárom-Esztergom', mw: 46, db: 23, ev: '2008, 2010', biz: 'V', f: ['osmT', 'mszet'], m: 'Toronyszám az OSM-ből (22 Ács határában, 1 közvetlenül a bábolnai határon túl, ugyanabban a sorban). Teljesítmény = 23 × 2 MW: az MSZÉT-lista szerint a megye gépei 2 MW-osak.'},
+    {t: 'Kisigmánd', nev: 'Kisigmánd', megye: 'Komárom-Esztergom', mw: 38, db: 19, ev: '2009', biz: 'V', f: ['osmT', 'mszet'], m: 'Toronyszám az OSM-ből (19). Teljesítmény = 19 × 2 MW (MSZÉT egységteljesítmény). Az MSZÉT táblázata 25 tornyot és 50 MW-ot ír, de a megyei sorai hiányosak.'},
     {t: 'Ikervár', nev: 'Ikervár', megye: 'Vas', mw: 34, db: 17, ev: '2011', biz: 'V', f: ['mszet']},
-    {t: 'Nagyigmánd', nev: 'Nagyigmánd', megye: 'Komárom-Esztergom', mw: 18, db: 9, ev: '2010', biz: 'S', f: ['mszet'], m: 'Az MSZÉT 2011-es táblázata szerint. A Komárom-Esztergom megyei sorok hiányosak (Kocs 7 tornya teljesítmény nélkül), a valós megoszlás eltérhet.'},
+    {t: 'Nagyigmánd', nev: 'Nagyigmánd', megye: 'Komárom-Esztergom', mw: 30, db: 15, ev: '2010', biz: 'V', f: ['osmT', 'mszet'], m: 'Toronyszám az OSM-ből (15). Teljesítmény = 15 × 2 MW (MSZÉT egységteljesítmény). Az MSZÉT táblázata 9 tornyot és 18 MW-ot ír, de a megyei sorai hiányosak.'},
     {t: 'Bőny', nev: 'Bőny', megye: 'Győr-Moson-Sopron', mw: 25, db: 13, ev: '2009, 2010', biz: 'V', f: ['mszet']},
     {t: 'Mosonmagyaróvár', nev: 'Mosonmagyaróvár', megye: 'Győr-Moson-Sopron', mw: 21.2, db: 12, ev: '2003, 2005, 2006', biz: 'V', f: ['mszet']},
     {t: 'Bábolna', nev: 'Bábolna', megye: 'Komárom-Esztergom', mw: 15, db: 7, ev: '2010', biz: 'V', f: ['mszet']},

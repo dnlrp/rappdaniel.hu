@@ -414,7 +414,7 @@
   const orszSzel = SZEL.filter(Boolean).reduce((a, b) => a + b, 0) / SZEL.filter(Boolean).length / 10;
   const OLDALAK = [
     ['Helyzetkép', `<h2>Helyzetkép</h2>
-      <p>${biz('B')} Magyarországon kb. <b>325 MW</b> szélerőmű működik (Energiaklub: 325, Világgazdaság: 323,3 MW), az MSZÉT 2011-es összesítése szerint 37 erőműben, 172 toronnyal. 2011 óta nem épült új park. 2025-ben a szél a hazai áramtermelés <b>1,7%</b>-át adta (Electricity Maps) ${biz('V')}.</p>
+      <p>${biz('B')} Magyarországon kb. <b>325 MW</b> szélerőmű működik (Energiaklub: 325, Világgazdaság: 323,3 MW), az MSZÉT 2011-es összesítése szerint 172 toronnyal (településenként 31 helyszín). 2011 óta nem épült új park. 2025-ben a szél a hazai áramtermelés <b>1,7%</b>-át adta (Electricity Maps) ${biz('V')}.</p>
       <p>${biz('B')} A koncentráció a térképen is látszik: a településenkénti lista ${szam(parkSum)} MW-jából ${szam(nyugat)} MW (${szam(nyugat / parkSum * 100, 0)}%) Győr-Moson-Sopron, Komárom-Esztergom és Vas megyében áll.</p>
       <h4>Miért állt meg?</h4>
       <ul>
@@ -441,7 +441,7 @@
       <table><thead><tr><th>Csomópont</th><th>kV</th><th class="sz">Meghirdetve</th><th class="sz">Kiosztva</th><th>Nyertes(ek)</th></tr></thead><tbody>
       ${cs.map((p) => `<tr><td>${esc(p.nev)}</td><td>${p.kv}</td><td class="sz">${szam(p.mva)}</td><td class="sz">${p.visszavonva ? 'visszavonva' : szam(p.kioszt)}</td><td>${p.ny.map((n) => esc(n[0])).join(', ') || '–'}</td></tr>`).join('')}
       <tr><td><b>Összesen</b></td><td></td><td class="sz"><b>${szam(cs.reduce((s, p) => s + p.mva, 0))}</b></td><td class="sz"><b>${szam(cs.reduce((s, p) => s + p.kioszt, 0))}</b></td><td></td></tr></tbody></table>
-      <p class="kicsi">MEKH összefoglaló értékelése, az economx és a Portfolio feldolgozásában; a bontási számok a 444 cikkéből (a MEKH bontási összesítője alapján) ${biz('B')}.</p>
+      <p class="kicsi">A csomópontonkénti számokat, a nyerteseket, a pontokat és a 26 érvényes / 20 érvénytelen pályázatot a MEKH összefoglaló értékelése és 1. melléklete alapján ellenőriztem. A bontási számok (37 pályázó, 1834 MVA, 2289 MW) a 444 cikkéből valók ${biz('B')}.</p>
       <h4>Mi történt?</h4>
       <ul>
         <li>${biz('B')} A legtöbb pályázat, 15, Szombathely OVIT-ra jött (755 MVA igény a 200-ra). December 11-én a miniszter honvédelmi és környezetvédelmi jelzésre kivette a csomópontot, így mind a 15 érvénytelen lett.</li>
@@ -473,7 +473,7 @@
     ['Bizonytalanságok', `<h2>Mit nem tud ez az oldal</h2>
       <ul>
         <li>${biz('B')} <b>A pontok helye közelítő.</b> Minden jel a település közepén ül, nem a turbinák vagy az alállomás valódi helyén.</li>
-        <li>${biz('V')} <b>Komárom-Esztergom bontása.</b> Az MSZÉT 2011-es táblázata soronként csak 296,9 MW-ot ad ki a saját 329,3 MW-os összesítőjéből: Kocs 7 tornya teljesítmény nélkül szerepel, és Ács, Kisigmánd, Nagyigmánd sorai valószínűleg nem a mai park-határokat követik. Ezért ez a három pont ${biz('S')}.</li>
+        <li>${biz('V')} <b>Komárom-Esztergom bontása.</b> Az MSZÉT 2011-es táblázata itt hiányos (Kocs 7 tornya teljesítmény nélkül, soronként csak 296,9 MW jön ki a 329,3-ból). Ács, Kisigmánd és Nagyigmánd toronyszáma ezért az OSM-ből jön, a teljesítmény toronyszám × 2 MW. Az így kapott 328,9 MW összeg egyezik az MSZÉT összesítőjével, de a parkok közti határ településhatár szerinti közelítés.</li>
         <li>${biz('V')} <b>A szélsebesség modell.</b> A Global Wind Atlas hosszú távú átlaga, hatszögre átlagolva. Domborzati részletek és egy-egy telek eltérhet tőle.</li>
         <li>${biz('S')} <b>Turbinatípusok</b>: az MSZÉT-lista szerint a gépek többsége 2 MW-os. Típust és rotorméretet nem tüntetek fel.</li>
         <li>${biz('S')} <b>Vadosfa (2024)</b>: csak egy sajtóforrás. A 700 MW-os csatlakozási jog sorsa nem tisztázott.</li>

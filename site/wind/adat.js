@@ -30,7 +30,7 @@ window.ADAT = {
     portU:  {n: 'Portfolio, 2026-12-16 – újabb ~400 MW-os kör', u: 'https://www.portfolio.hu/gazdasag/20261216/ezt-nem-lattuk-jonni-ujabb-csavar-a-magyar-szeleromuvek-ugyeben-valamiert-nagyon-siet-a-kormany-884096', g: 'Sajtó'},
     alon:   {n: 'alon.hu – december 21-én új pályázat (Kapitány I.)', u: 'https://www.alon.hu/orszagos-hirek/2026/12/december-21-en-ujabb-szeleromu-palyazat-indul-fontos-bejelentest-tett-a-miniszter', g: 'Sajtó'},
     osmT:   {n: 'OpenStreetMap szélturbinák (generator:source=wind), az Overture Maps 2026-12-16-i kiadásából (ODbL)', u: 'https://www.openstreetmap.org/', g: 'Térképalap'},
-    osmH:   {n: 'OpenStreetMap – 120–750 kV-os vezetékek, alállomások, nemzeti parkok és országos védett területek (ODbL), az Overture Maps 2026-12-16-i kiadásán át', u: 'https://www.openstreetmap.org/copyright', g: 'Térképalap'},
+    osmH:   {n: 'OpenStreetMap – 120–750 kV-os vezetékek és alállomások (ODbL), az Overture Maps 2026-12-16-i kiadásán át', u: 'https://www.openstreetmap.org/copyright', g: 'Térképalap'},
     osm:    {n: 'OpenStreetMap / geoHungary – megye- és településhatárok (ODbL)', u: 'https://github.com/wuerdo/geoHungary', g: 'Térképalap'},
     ne:     {n: 'Natural Earth – folyók, tavak (közkincs)', u: 'https://www.naturalearthdata.com/', g: 'Térképalap'}
   },

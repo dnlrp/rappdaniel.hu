@@ -5,7 +5,7 @@ Bemenet: Overture Maps base téma (OSM-ből) kivonatai Magyarország köré:
   infra.parquet  (type=infrastructure, subtype=power)
   landuse.parquet (type=land_use, subtype=protected)
   counties.geojson (geoHungary) az országhatárhoz.
-Kimenet: site/wind/reteg.js (window.RETEG), a térkép vetületében (lásd wind-alap.py).
+Kimenet: site/wind/reteg.js (window.RETEG; a védett területeket egyelőre csak kiszámolja, nem írja ki), a térkép vetületében (lásd wind-alap.py).
 Használat: python3 -I tools/wind-reteg.py infra.parquet landuse.parquet counties.geojson site/wind/reteg.js
 """
 import sys, json, math
@@ -109,9 +109,9 @@ eu = proj(unary_union([g for _, _, g in egyeb])).simplify(0.3)
 eu = eu.buffer(0)
 egyeb_ut = ut(eu)
 
-json_out = {'halozat': halozat, 'allomas': allomas, 'nemzeti': nemzeti, 'vedett': egyeb_ut,
+json_out = {'halozat': halozat, 'allomas': allomas,
             'forras': 'OpenStreetMap közreműködők (ODbL), az Overture Maps 2026-12-16-i kiadásán át'}
 with open(ki, 'w') as f:
     f.write('/* Generált: tools/wind-reteg.py. Forrás: OpenStreetMap (ODbL) az Overture Maps kiadásán át. */\n')
     f.write('window.RETEG=' + json.dumps(json_out, ensure_ascii=False, separators=(',', ':')) + ';\n')
-print({o: len(v) for o, v in halozat.items()}, len(allomas), [(n[0], n[2]) for n in nemzeti], len(egyeb_ut))
+print({o: len(v) for o, v in halozat.items()}, len(allomas), 'védett (nem kerül ki):', [(n[0], n[2]) for n in nemzeti], len(egyeb_ut))

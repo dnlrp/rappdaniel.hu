@@ -67,11 +67,25 @@ svg{display:block}
 .csp .felirat{font:700 6.2px var(--cim);fill:var(--arany);letter-spacing:.05em;paint-order:stroke;stroke:#0b1424;stroke-width:2.2px}
 .korabbi .alap{stroke:var(--lila);stroke-dasharray:2.5 2}
 .korabbi .felirat{fill:var(--lila)}
-.sugar circle{fill:rgba(240,162,74,.06);stroke:var(--narancs);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
-.sugarhex path{fill:rgba(240,162,74,.22);stroke:rgba(255,200,130,.55);stroke-width:.6}
+.sugar circle{fill:none;stroke:#ff4fd8;stroke-width:2.2;stroke-dasharray:7 4;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 1.5px #000)}
+.sugarhex path{fill:rgba(255,79,216,.30);stroke:rgba(255,150,235,.8);stroke-width:.7}
 .jaras path{fill:rgba(180,140,240,.45);stroke:#d6c2ff;stroke-width:.8;vector-effect:non-scaling-stroke}
 .jaras text{font:600 6px var(--cim);fill:#e9defd;text-anchor:middle;paint-order:stroke;stroke:#0b1424;stroke-width:2px}
 .rejtett{display:none}
+.megyefolt{fill:transparent;cursor:pointer;pointer-events:fill}
+.megyefolt:hover{fill:rgba(255,245,215,.07)}
+.megyefolt.kijelolt{fill:rgba(227,194,122,.14);stroke:var(--arany);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.vedett .np{fill:rgba(46,160,90,.36);stroke:#7fe0a0;stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer;pointer-events:fill}
+.vedett .np:hover{fill:rgba(46,160,90,.55)}
+.vedettegyeb{fill:rgba(150,210,120,.2);stroke:rgba(180,235,160,.55);stroke-width:.6;vector-effect:non-scaling-stroke;pointer-events:none}
+.vezetek{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.v750{stroke:#c77dff;stroke-width:3}
+.v400{stroke:#ff5d5d;stroke-width:2.2}
+.v220{stroke:#ffa94d;stroke-width:1.7}
+.v120{stroke:#8ec5ff;stroke-width:1;opacity:.8}
+.allomas{cursor:pointer}
+.allomas rect{fill:#0c1628;stroke:#8ec5ff;stroke-width:1.3}
+.allomas.a220 rect{stroke:#ffa94d}.allomas.a400 rect{stroke:#ff5d5d}.allomas.a750 rect{stroke:#c77dff}
 
 /* lencsék */
 .lencsek{position:fixed;right:12px;bottom:12px;z-index:15;display:flex;gap:6px;padding:6px;border-radius:10px;background:rgba(10,18,32,.88);border:1px solid var(--vonal);backdrop-filter:blur(6px)}

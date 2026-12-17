@@ -85,7 +85,7 @@ window.ADAT = {
 
   /* Jogerős építési engedéllyel rendelkező, még nem épült parkok */
   engedelyes: [
-    {t: 'Ács', nev: 'Ács (ALTEO)', mw: 19.95, db: 3, ev: 'engedély: 2026. május 20.', biz: 'B', f: ['alteo'], dx: 10, dy: 10,
+    {t: 'Ács', nev: 'Ács (ALTEO)', mw: 19.95, db: 3, ev: 'engedély: 2026. május 20.', biz: 'B', f: ['alteo'], dx: 9, dy: -11,
      m: '2 × 7 MW + 1 × 6 MW, 19,95 MW hálózati csatlakozás. A cég szerint a kivitelezés 2027 első felében kezdődik.'},
     {t: 'Bana', nev: 'Bana', mw: 28.8, db: 4, ev: 'jogerős engedély: 2026. július', biz: 'B', f: ['portB', 'vgB'],
      m: '4 × 7,2 MW, 170 m-es rotor, 215 m összmagasság. Az építés megkezdéséről még nincs hír.'}
@@ -93,7 +93,7 @@ window.ADAT = {
 
   /* 1. forduló (MEKH, 2026): 9 csatlakozási pont, 702 MVA. dx/dy: px-eltolás, hogy az egy településen lévők ne fedjék egymást. */
   csomopontok: [
-    {t: 'Ács',             nev: 'Ács Katódgyár',        kv: 132, mva: 50,  kioszt: 50,   ny: [['Greenergy Gemenc', 14.3], ['Euronergy Thebe (részben)', 35.7]], dx: -4, dy: 16},
+    {t: 'Ács',             nev: 'Ács Katódgyár',        kv: 132, mva: 50,  kioszt: 50,   ny: [['Greenergy Gemenc', 14.3], ['Euronergy Thebe (részben)', 35.7]], dx: -16, dy: 12},
     {t: 'Dunaújváros',     nev: 'Dunaújváros Dél',      kv: 132, mva: 50,  kioszt: 50,   ny: [['Greenergy Wind Alpha', 14.3], ['Trantor SU Beta (részben)', 35.7]]},
     {t: 'Iváncsa',         nev: 'Iváncsa',              kv: 132, mva: 50,  kioszt: 50,   ny: [['Greenergy Wind Beta', 28.7], ['GORDON Energy (részben)', 21.3]]},
     {t: 'Kisbér',          nev: 'Kisbér',               kv: 22,  mva: 16,  kioszt: 14.3, ny: [['Greenergy Wind Gamma', 14.3]], m: '1,7 MVA maradt: 14 MVA-nál kisebb kapacitást nem lehetett kiosztani.'},

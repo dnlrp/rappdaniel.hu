@@ -93,6 +93,7 @@
   Object.entries(szelUt).forEach(([szin, d]) => el('path', {d, fill: szin}, szelHexG));
   // helyi érték: a legközelebbi hatszög; és a 19 km-es körön belüli átlag/maximum
   const hexXY = A.hex.map(([c, r]) => hexKozep(c, r));
+  const KOZ = [hexXY.reduce((a, p) => a + p[0], 0) / hexXY.length, hexXY.reduce((a, p) => a + p[1], 0) / hexXY.length];
   function helyiSzel(x, y) {
     let b = Infinity, j = -1;
     hexXY.forEach(([hx, hy], i) => { const d = (hx - x) ** 2 + (hy - y) ** 2; if (d < b) { b = d; j = i; } });
@@ -194,10 +195,12 @@
     p.kis = p.mw < 3;
     const g = el('g', {class: 'park' + (p.kis ? ' kis' : ''), tabindex: 0, role: 'button', 'aria-label': p.nev, 'data-reteg': 'parkok'}, jelek);
     const r = p.kis ? 4.2 : 5 + Math.sqrt(p.mw) * 0.95;
-    el('circle', {class: 'lap', r}, g);
+    const vez = el('path', {class: 'vezeto'}, g);
+    const ikon = el('g', {class: 'ikon'}, g);
+    el('circle', {class: 'lap', r}, ikon);
     const q = r * .78 / 8;
-    el('path', {class: 'lapat', d: `M0 ${.5 * q}V${8 * q}M0 0V${-6.6 * q}M0 0L${-5.7 * q} ${3.3 * q}M0 0L${5.7 * q} ${3.3 * q}`}, g);
-    const o = {g, x: t[0], y: t[1], prio: p.kis ? 2 : 5 + p.mw / 10, tipus: 'park', reteg: 'parkok', r, adat: p};
+    el('path', {class: 'lapat', d: `M0 ${.5 * q}V${8 * q}M0 0V${-6.6 * q}M0 0L${-5.7 * q} ${3.3 * q}M0 0L${5.7 * q} ${3.3 * q}`}, ikon);
+    const o = {g, x: t[0], y: t[1], prio: p.kis ? 2 : 5 + p.mw / 10, tipus: 'park', reteg: 'parkok', r, adat: p, ikon, vez};
     if (p.mw >= 10) {
       const zg = el('g', {class: 'zaszlo'}, g);
       const mw = szam(p.mw) + ' MW', nev = p.t.toUpperCase();
@@ -276,24 +279,6 @@
     if (rajzKert) return; rajzKert = true;
     requestAnimationFrame(() => { rajzKert = false; frissit(); });
   }
-  // összevont parkjelek (készlet, újrahasznosítva)
-  const klaszterek = []; let klPx = 30;
-  function klaszter(i) {
-    if (klaszterek[i]) return klaszterek[i];
-    const g = el('g', {class: 'klaszter rejtett', tabindex: 0, role: 'button', 'aria-label': 'Összevont szélparkok, nagyítás'}, jelek);
-    const c = {g, kor: el('circle', {class: 'kk'}, g), belso: el('circle', {class: 'kb'}, g), szam: el('text', {class: 'ksz', y: 3.6}, g)};
-    c.mwg = el('g', {}, g); c.mwr = el('rect', {class: 'kmwr', rx: 3, height: 10, y: -5}, c.mwg); c.mw = el('text', {class: 'kmw', y: 2.6}, c.mwg);
-    const nyit = () => {
-      $('#tooltip').hidden = true;
-      let d = Infinity;
-      c.tagok.forEach((a, i) => c.tagok.slice(i + 1).forEach((b) => { d = Math.min(d, Math.hypot(a.x - b.x, a.y - b.y)); }));
-      zoomol(Math.max(1.6, Math.min(8, klPx * 1.5 / Math.max(d * k, .1))), c.X, c.Y);
-    };
-    g.addEventListener('click', (e) => { e.stopPropagation(); nyit(); });
-    g.addEventListener('keydown', (e) => { if (e.key === 'Enter') nyit(); });
-    tip(g, () => `<b>${c.tagok.length} szélpark, ${szam(c.tagok.reduce((a, o) => a + o.adat.mw, 0), 1)} MW</b><br>${c.tagok.map((o) => `${esc(o.adat.nev)}: ${szam(o.adat.mw, 2)} MW`).join('<br>')}<br><span style="color:var(--halk)">Kattints a nagyításhoz</span>`);
-    klaszterek[i] = c; return c;
-  }
   const reteg = {szel: true, parkok: true, tender: true, sugar: false, jaras: false, megye: true, halo: false};
   function frissit() {
     vilag.setAttribute('transform', `translate(${tx},${ty}) scale(${k})`);
@@ -306,51 +291,43 @@
     const lathato = jelLista.filter((o) => !o.reteg || reteg[o.reteg]);
     jelLista.forEach((o) => { if (o.reteg && !reteg[o.reteg]) o.g.classList.add('rejtett'); });
     lathato.sort((a, b) => b.prio - a.prio);
-    // sűrű szélparkok összevonása: ami képernyőn klPx-nél közelebb van, egy jel lesz (nagyításra szétnyílik)
-    klPx = 24 * s;
-    klaszterek.forEach((c) => c.g.classList.add('rejtett'));
-    const pk = lathato.filter((o) => o.tipus === 'park' && !o.eng).map((o) => ({o, X: o.x * k + tx, Y: o.y * k + ty}));
-    pk.forEach((p) => { p.o.osszevont = false; });
-    const csop = [];
-    pk.forEach((p) => {
-      if (p.o.osszevont) return;
-      const tag = pk.filter((q) => !q.o.osszevont && Math.hypot(q.X - p.X, q.Y - p.Y) < klPx);
-      if (tag.length > 1) { tag.forEach((q) => { q.o.osszevont = true; }); csop.push(tag.map((q) => q.o)); }
-    });
-    csop.forEach((tagok, i) => {
-      const c = klaszter(i), mw = tagok.reduce((a, o) => a + o.adat.mw, 0);
-      const wx = tagok.reduce((a, o) => a + o.x * o.adat.mw, 0) / mw, wy = tagok.reduce((a, o) => a + o.y * o.adat.mw, 0) / mw;
-      const X = wx * k + tx, Y = wy * k + ty, r = 7.5 + Math.sqrt(mw) * .85;
-      c.tagok = tagok; c.X = X; c.Y = Y;
-      c.kor.setAttribute('r', r); c.belso.setAttribute('r', r - 2.6);
-      c.szam.textContent = tagok.length;
-      const t = szam(mw, 0) + ' MW', w = t.length * 4.3 + 7;
-      c.mw.textContent = t; c.mwr.setAttribute('width', w); c.mwr.setAttribute('x', -w / 2);
-      c.mwg.setAttribute('transform', `translate(0,${(r + 7).toFixed(1)})`);
-      c.g.setAttribute('transform', `translate(${X.toFixed(1)},${Y.toFixed(1)}) scale(${s.toFixed(3)})`);
-      c.g.classList.remove('rejtett');
-      foglalt.push({x: X - r * s, y: Y - r * s, w: 2 * r * s, h: (2 * r + 12) * s});
-    });
     lathato.forEach((o) => {
-      if (o.osszevont) { o.g.classList.add('rejtett'); return; }
       const X = o.x * k + tx, Y = o.y * k + ty;
       const kint = X < -60 || Y < -60 || X > m.width + 60 || Y > m.height + 60 || !!(o.minK && k < k0 * o.minK);
       o.g.classList.toggle('rejtett', kint);
       if (kint) return;
       o.g.setAttribute('transform', `translate(${X.toFixed(1)},${Y.toFixed(1)}) scale(${s.toFixed(3)})`);
-      if (o.r) foglalt.push({x: X - o.r * s, y: Y - o.r * s, w: 2 * o.r * s, h: 2 * o.r * s});
+      // kizoomolva a parkjelek kisebbek (pontszerűek), a címkék vezetővonallal kerülnek ki mellőlük
+      if (o.ikon) { const f = Math.min(1, (o.adat.kis ? .8 : .55) + .45 * Math.max(0, (k / k0 - 1) / 3.5)); o.ikon.setAttribute('transform', `scale(${f})`); o.rE = o.r * f; }
+      const rE = o.rE || o.r;
+      if (rE) foglalt.push({x: X - rE * s, y: Y - rE * s, w: 2 * rE * s, h: 2 * rE * s});
     });
     lathato.forEach((o) => {
       if (o.g.classList.contains('rejtett')) return;
       const X = o.x * k + tx, Y = o.y * k + ty;
       if (o.zaszlo) {
-        // zászló: jobbra, balra, fölé vagy alá – ahol elfér
-        const w = o.zw * s, h = 12 * s, r = o.r * s;
-        const helyek = [[r + 3, -h / 2], [-r - 3 - w, -h / 2], [-w / 2, -r - 3 - h], [-w / 2, r + 3]];
-        let jo = null;
-        for (const [dx, dy] of helyek) { const b = {x: X + dx, y: Y + dy, w, h}; if (!utkozik(b)) { jo = [dx, dy]; foglalt.push(b); break; } }
+        // címke: előbb közvetlenül a jel mellé, ha nincs hely, kifelé (az ország közepétől elfelé) vezetővonallal
+        const w = o.zw * s, h = 12 * s, r = (o.rE || o.r) * s, mm = meret();
+        const bent = (b) => b.x > 4 && b.y > 52 && b.x + b.w < mm.width - 4 && b.y + b.h < mm.height - 70;
+        let jo = null, vonal = null;
+        for (const [dx, dy] of [[r + 3, -h / 2], [-r - 3 - w, -h / 2], [-w / 2, -r - 3 - h], [-w / 2, r + 3]]) {
+          const b = {x: X + dx, y: Y + dy, w, h}; if (!utkozik(b) && bent(b)) { jo = [dx, dy]; break; }
+        }
+        if (!jo) {
+          const ki = Math.atan2(o.y - KOZ[1], o.x - KOZ[0]);
+          keres: for (const d of [22, 36, 52, 70, 92, 118, 146]) {
+            for (let i = 0; i < 24; i++) {
+              const a = ki + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12;
+              const ax = Math.cos(a) * (r + d), ay = Math.sin(a) * (r + d);
+              const dx = Math.cos(a) >= 0 ? ax : ax - w, dy = ay - h / 2;
+              const b = {x: X + dx, y: Y + dy, w, h};
+              if (!utkozik(b) && bent(b)) { jo = [dx, dy]; vonal = [ax, ay, a]; break keres; }
+            }
+          }
+        }
         o.zaszlo.style.display = jo ? '' : 'none';
-        if (jo) o.zaszlo.setAttribute('transform', `translate(${jo[0] / s},${jo[1] / s + 6})`);
+        if (jo) { foglalt.push({x: X + jo[0], y: Y + jo[1], w, h}); o.zaszlo.setAttribute('transform', `translate(${jo[0] / s},${jo[1] / s + 6})`); }
+        o.vez.setAttribute('d', vonal ? `M${(Math.cos(vonal[2]) * r / s).toFixed(1)},${(Math.sin(vonal[2]) * r / s).toFixed(1)}L${(vonal[0] / s).toFixed(1)},${(vonal[1] / s).toFixed(1)}` : '');
       } else if (o.felirat) {
         const w = o.fw * s, h = 9 * s, b = {x: X - w / 2, y: Y + (o.r + 4) * s, w, h};
         const ok = !utkozik(b); o.felirat.style.display = ok ? '' : 'none'; if (ok) foglalt.push(b);
@@ -440,7 +417,6 @@
       <div class="sor kicsi">Átlagos szélsebesség 150 m-en, modell (GWA) ${biz('V')}</div>`;
     if (reteg.parkok) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="#0c1628" stroke="#7fd3ff"/><path d="M0 .5V6.5M0 0V-5.5M0 0L-4.7 2.7M0 0L4.7 2.7" stroke="#e9f7ff" stroke-width="1.3" stroke-linecap="round"/></svg>Működő szélpark, méret ~ MW</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="5" fill="#121e33" stroke="#7a8fae"/></svg>3 MW alatti, egy-két torony</div>
-      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9.5" fill="#0c1628" stroke="#7fd3ff" stroke-width="2"/><text y="3.5" text-anchor="middle" font-size="9" font-weight="700" fill="#e9f7ff">3</text></svg>Több közeli park összevonva; kattintásra szétnyílik</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="#0c1628" stroke="#8ee08e" stroke-dasharray="3 2"/></svg>Jogerős engedély, még nem épült</div>`;
     if (reteg.tender) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e3c27a"/><circle r="6.5" fill="none" stroke="#ffffff30" stroke-width="2.4"/><circle r="6.5" fill="none" stroke="#f0a24a" stroke-width="2.4" stroke-dasharray="25 41" transform="rotate(-90)"/></svg>Csomópont: szám = meghirdetett MVA, ív = kiosztott rész</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e2675a" stroke-dasharray="2 1.5"/><path d="M-4-4L4 4M4-4L-4 4" stroke="#e2675a" stroke-width="1.6"/></svg>Visszavont csomópont</div>

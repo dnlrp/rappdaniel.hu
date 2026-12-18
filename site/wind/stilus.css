@@ -183,3 +183,4 @@ svg{display:block}
 .klaszter .kcsp path{fill:#101b30;stroke:#e3c27a;stroke-width:1.2}
 .klaszter .kcsp text{font:700 6.5px var(--test);fill:#f0c27a;text-anchor:middle}
 .klaszter:hover .kk,.klaszter:focus .kk{stroke:#fff}
+.ikgomb.nyelv{width:auto;padding:0 8px;font:600 12px var(--test);letter-spacing:.06em;color:var(--szoveg)}

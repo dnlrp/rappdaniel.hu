@@ -4,18 +4,30 @@
   const A = window.ALAP, D = window.ADAT;
   const NS = 'http://www.w3.org/2000/svg';
   const $ = (s) => document.querySelector(s);
+  // nyelv: ?lang=en|hu, aztán a főoldallal közös mentett választás, végül a böngésző nyelve
+  const NYELV = (() => {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q === 'en' || q === 'hu') { try { localStorage.setItem('nyelv', q); } catch (_) {} return q; }
+    let m = null; try { m = localStorage.getItem('nyelv'); } catch (_) {}
+    return m === 'en' || m === 'hu' ? m : ((navigator.language || 'hu').toLowerCase().startsWith('hu') ? 'hu' : 'en');
+  })();
+  const EN = NYELV === 'en';
+  const L = (hu, en) => EN ? en : hu;
+  if (EN && window.ADAT_EN) window.ADAT_EN(window.ADAT);
+  document.documentElement.lang = NYELV;
+  const LOC = EN ? 'en-GB' : 'hu-HU';
   const el = (tag, at = {}, szulo) => {
     const e = document.createElementNS(NS, tag);
     for (const k in at) e.setAttribute(k, at[k]);
     if (szulo) szulo.appendChild(e);
     return e;
   };
-  const szam = (v, t = 1) => v == null ? '–' : v.toLocaleString('hu-HU', {maximumFractionDigits: t});
-  const ms = (v) => v == null ? '–' : v.toLocaleString('hu-HU', {minimumFractionDigits: 1, maximumFractionDigits: 1});
-  const BIZ = {B: 'Biztos', V: 'Valószínű', S: 'Spekulatív'};
+  const szam = (v, t = 1) => v == null ? '–' : v.toLocaleString(LOC, {maximumFractionDigits: t});
+  const ms = (v) => v == null ? '–' : v.toLocaleString(LOC, {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const BIZ = EN ? {B: 'Confident', V: 'Probable', S: 'Speculative'} : {B: 'Biztos', V: 'Valószínű', S: 'Spekulatív'};
   const biz = (k) => `<span class="biz ${k}">${BIZ[k]}</span>`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  const forrasHTML = (lista) => '<div class="forras">Forrás:' + lista.map((k) => {
+  const forrasHTML = (lista) => '<div class="forras">' + L('Forrás:', 'Sources:') + lista.map((k) => {
     const f = D.forrasok[k]; return f ? `<a href="${f.u}" target="_blank" rel="noopener">${esc(f.n)}</a>` : '';
   }).join('') + '</div>';
   const KM = A.k / 111.2;                       // px / km (a vetítés szélességi irányban)
@@ -107,11 +119,12 @@
 
   // megyék: kattintható folt (összesítő) + szaggatott határ
   const RT = window.RETEG || {halozat: {}, allomas: []};
+  if (EN) RT.allomas.forEach((a) => { if (a[3]) a[3] = a[3].replace(/ alállomás/g, ' substation').replace(/Transzformátor állomás/g, 'transformer station'); });
   const megyeFoltG = el('g', {class: 'megyefoltok rejtett'}, vilag);
   const megyeFolt = A.megyek.map((m, i) => {
     const p = el('path', {class: 'megyefolt', d: m.d}, megyeFoltG);
     p.addEventListener('click', (e) => { if (mozdult) return; e.stopPropagation(); valaszt(null); megyeJelol(i); megyePanel(i); });
-    tip(p, () => `<b>${esc(m.n)}</b><br><span style="color:var(--halk)">Kattints a megyei összesítőért</span>`);
+    tip(p, () => `<b>${esc(m.n)}</b><br><span style="color:var(--halk)">${L('Kattints a megyei összesítőért', 'Click for the county summary')}</span>`);
     return p;
   });
   const megyeG = el('g', {class: 'megyek rejtett'}, vilag);
@@ -150,13 +163,13 @@
   // alállomások (OSM): a 120–132 kV-osak csak nagyításnál
   RT.allomas.forEach((a) => {
     const [x, y, kv, nev] = a;
-    const g = el('g', {class: 'allomas a' + kv, tabindex: 0, role: 'button', 'aria-label': (nev || 'Alállomás') + ', ' + kv + ' kV'}, jelek);
+    const g = el('g', {class: 'allomas a' + kv, tabindex: 0, role: 'button', 'aria-label': (nev || L('Alállomás', 'Substation')) + ', ' + kv + ' kV'}, jelek);
     const r = kv >= 400 ? 4 : kv >= 220 ? 3.3 : 2.5;
     el('rect', {x: -r, y: -r, width: 2 * r, height: 2 * r, rx: .7}, g);
     const o = {g, x, y, prio: kv / 100, tipus: 'allomas', reteg: 'halo', r: r + .5, adat: a, minK: kv >= 220 ? 0 : 3.5};
     g.addEventListener('click', (e) => { e.stopPropagation(); valaszt(o); allomasPanel(a, o); });
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter') { valaszt(o); allomasPanel(a, o); } });
-    tip(g, () => `<b>${esc(nev || 'Névtelen alállomás')}</b><br>${kv === 120 ? '120–132' : kv} kV · OSM`);
+    tip(g, () => `<b>${esc(nev || L('Névtelen alállomás', 'Unnamed substation'))}</b><br>${kv === 120 ? '120–132' : kv} kV · OSM`);
     jelLista.push(o);
   });
 
@@ -212,21 +225,21 @@
     }
     g.addEventListener('click', (e) => { e.stopPropagation(); valaszt(o); parkPanel(p); });
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter') { valaszt(o); parkPanel(p); } });
-    tip(g, () => `<b>${esc(p.nev)}</b><br>${szam(p.mw, 2)} MW · ${p.db} torony · ${p.ev}`);
+    tip(g, () => `<b>${esc(p.nev)}</b><br>${szam(p.mw, 2)} MW · ${p.db} ${L('torony', 'turbines')} · ${p.ev}`);
     jelLista.push(o);
   });
 
   // engedélyezett, még nem épült parkok
   D.engedelyes.forEach((p) => {
     const t = tele(p.t); if (!t) return;
-    const g = el('g', {class: 'park eng', tabindex: 0, role: 'button', 'aria-label': p.nev + ' (engedélyezett)', 'data-reteg': 'parkok'}, jelek);
+    const g = el('g', {class: 'park eng', tabindex: 0, role: 'button', 'aria-label': p.nev + L(' (engedélyezett)', ' (permitted)'), 'data-reteg': 'parkok'}, jelek);
     const r = 5 + Math.sqrt(p.mw) * 0.95, q = r * .78 / 8;
     el('circle', {class: 'lap', r}, g);
     el('path', {class: 'lapat', d: `M0 ${.5 * q}V${8 * q}M0 0V${-6.6 * q}M0 0L${-5.7 * q} ${3.3 * q}M0 0L${5.7 * q} ${3.3 * q}`}, g);
     const o = {g, x: t[0] + (p.dx || 0), y: t[1] + (p.dy || 0), prio: 6, tipus: 'park', reteg: 'parkok', r, adat: p, eng: true};
     g.addEventListener('click', (e) => { e.stopPropagation(); valaszt(o); engPanel(p, o); });
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter') { valaszt(o); engPanel(p, o); } });
-    tip(g, () => `<b>${esc(p.nev)}</b><br>Engedélyezett · ${szam(p.mw, 2)} MW`);
+    tip(g, () => `<b>${esc(p.nev)}</b><br>${L('Engedélyezett', 'Permitted')} · ${szam(p.mw, 2)} MW`);
     jelLista.push(o);
   });
 
@@ -250,8 +263,8 @@
     const o = {g, x: t[0] + (p.dx || 0), y: t[1] + (p.dy || 0), prio: korabbi ? 4 : 20 + p.mva / 50, tipus: 'csp', reteg: 'tender', r: r + 2.5, adat: p, felirat: f, fw: p.nev.length * 4.4};
     g.addEventListener('click', (e) => { e.stopPropagation(); valaszt(o); korabbi ? egyebPanel(p) : cspPanel(p); });
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter') { valaszt(o); korabbi ? egyebPanel(p) : cspPanel(p); } });
-    tip(g, () => korabbi ? `<b>${esc(p.nev)}</b><br>${szam(p.mva)} MW csatlakozási jog (2024)` :
-      `<b>${esc(p.nev)}</b><br>${p.visszavonva ? 'Visszavonva · ' : ''}${szam(p.kioszt)} / ${szam(p.mva)} MVA kiosztva · ${p.kv} kV`);
+    tip(g, () => korabbi ? `<b>${esc(p.nev)}</b><br>${szam(p.mva)} ${L('MW csatlakozási jog (2024)', 'MW grid connection right (2024)')}` :
+      `<b>${esc(p.nev)}</b><br>${p.visszavonva ? L('Visszavonva · ', 'Withdrawn · ') : ''}${szam(p.kioszt)} / ${szam(p.mva)} ${L('MVA kiosztva', 'MVA awarded')} · ${p.kv} kV`);
     jelLista.push(o);
   };
   D.csomopontok.forEach((p) => cspJel(p, 'csp'));
@@ -283,7 +296,7 @@
   const klaszterek = [];
   function csoportJel(i) {
     if (klaszterek[i]) return klaszterek[i];
-    const g = el('g', {class: 'klaszter rejtett', tabindex: 0, role: 'button', 'aria-label': 'Csoport: szélparkok és csomópontok, nagyítás'}, jelek);
+    const g = el('g', {class: 'klaszter rejtett', tabindex: 0, role: 'button', 'aria-label': L('Csoport: szélparkok és csomópontok, nagyítás', 'Group of wind farms and nodes, zoom in')}, jelek);
     const c = {g, kor: el('circle', {class: 'kk'}, g), belso: el('circle', {class: 'kb'}, g), lapat: el('path', {class: 'kl'}, g), szam: el('text', {class: 'ksz'}, g)};
     c.mwg = el('g', {}, g); c.mwr = el('rect', {class: 'kmwr', rx: 3, height: 10, y: -5}, c.mwg); c.mw = el('text', {class: 'kmw', y: 2.6}, c.mwg);
     c.cg = el('g', {class: 'kcsp'}, g); el('path', {d: hatszog(6.5)}, c.cg); c.csz = el('text', {y: 2.6}, c.cg);
@@ -297,9 +310,9 @@
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter') nyit(); });
     tip(g, () => {
       const pk = c.tagok.filter((o) => o.tipus === 'park'), cs = c.tagok.filter((o) => o.tipus === 'csp');
-      const sor = (o) => o.tipus === 'park' ? `${esc(o.adat.nev)}${o.eng ? ' (engedélyezett)' : ''}: ${szam(o.adat.mw, 2)} MW` :
-        `<span style="color:#f0c27a">${esc(o.adat.nev)}: ${o.adat.mva != null ? szam(o.adat.mva, 0) + ' MVA' : szam(o.adat.mw || 0) + ' MW'}${o.adat.visszavonva ? ' (visszavonva)' : ''}</span>`;
-      return `<b>${pk.length ? pk.length + ' szélpark' : ''}${pk.length && cs.length ? ' · ' : ''}${cs.length ? cs.length + ' csomópont' : ''}</b><br>${c.tagok.map(sor).join('<br>')}<br><span style="color:var(--halk)">Kattints a nagyításhoz</span>`;
+      const sor = (o) => o.tipus === 'park' ? `${esc(o.adat.nev)}${o.eng ? L(' (engedélyezett)', ' (permitted)') : ''}: ${szam(o.adat.mw, 2)} MW` :
+        `<span style="color:#f0c27a">${esc(o.adat.nev)}: ${o.adat.mva != null ? szam(o.adat.mva, 0) + ' MVA' : szam(o.adat.mw || 0) + ' MW'}${o.adat.visszavonva ? L(' (visszavonva)', ' (withdrawn)') : ''}</span>`;
+      return `<b>${pk.length ? pk.length + L(' szélpark', pk.length > 1 ? ' wind farms' : ' wind farm') : ''}${pk.length && cs.length ? ' · ' : ''}${cs.length ? cs.length + L(' csomópont', cs.length > 1 ? ' nodes' : ' node') : ''}</b><br>${c.tagok.map(sor).join('<br>')}<br><span style="color:var(--halk)">${L('Kattints a nagyításhoz', 'Click to zoom in')}</span>`;
     });
     klaszterek[i] = c; return c;
   }
@@ -473,24 +486,24 @@
   const jm = $('#jelmagyarazat');
   function jelmagyarazat() {
     const zart = jm.classList.contains('zart');
-    let h = `<button class="csuk" aria-label="Jelmagyarázat ki/be">${zart ? '▸' : '▾'}</button><h3>Jelmagyarázat</h3>`;
+    let h = `<button class="csuk" aria-label="${L('Jelmagyarázat ki/be', 'Toggle legend')}">${zart ? '▸' : '▾'}</button><h3>${L('Jelmagyarázat', 'Legend')}</h3>`;
     if (reteg.szel) h += `<div class="skala">${SAV.map(([a, b, c]) => `<i style="background:${c}"></i>`).join('')}</div>
-      <div class="skalaszam"><span>&lt;5,5</span><span>6,4</span><span>7,1</span><span>7,4+ m/s</span></div>
-      <div class="sor kicsi">Átlagos szélsebesség 150 m-en, modell (GWA) ${biz('V')}</div>`;
-    if (reteg.parkok) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="#0c1628" stroke="#7fd3ff"/><path d="M0 .5V6.5M0 0V-5.5M0 0L-4.7 2.7M0 0L4.7 2.7" stroke="#e9f7ff" stroke-width="1.3" stroke-linecap="round"/></svg>Működő szélpark, méret ~ MW</div>
-      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="5" fill="#121e33" stroke="#7a8fae"/></svg>3 MW alatti, egy-két torony</div>
-      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9.5" fill="#0c1628" stroke="#7fd3ff" stroke-width="2"/><text y="3.5" text-anchor="middle" font-size="9" font-weight="700" fill="#e9f7ff">3</text></svg>Csoport: szám = jelek, kék = park MW, sárga = csomópontok; kattintásra nagyít</div>
-      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="#0c1628" stroke="#8ee08e" stroke-dasharray="3 2"/></svg>Jogerős engedély, még nem épült</div>`;
-    if (reteg.tender) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e3c27a"/><circle r="6.5" fill="none" stroke="#ffffff30" stroke-width="2.4"/><circle r="6.5" fill="none" stroke="#f0a24a" stroke-width="2.4" stroke-dasharray="25 41" transform="rotate(-90)"/></svg>Csomópont: szám = meghirdetett MVA, ív = kiosztott rész</div>
-      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e2675a" stroke-dasharray="2 1.5"/><path d="M-4-4L4 4M4-4L-4 4" stroke="#e2675a" stroke-width="1.6"/></svg>Visszavont csomópont</div>
-      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#b48cf0" stroke-dasharray="2.5 2"/></svg>Korábbi (2024-es) kör</div>`;
-    if (reteg.sugar) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="rgba(255,79,216,.3)" stroke="#ff4fd8" stroke-width="2" stroke-dasharray="4 2.5"/></svg>19 km: ennyire lehet a park a csomóponttól ${biz('V')}</div>`;
-    if (reteg.jaras) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="M-8 6L-5-7 7-5 8 7z" fill="rgba(180,140,240,.45)" stroke="#d6c2ff"/></svg>Könnyített járás székhelye (nem a járás határa)</div>`;
-    if (reteg.megye) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="M-9-5L-2-8 4-4 9-6V6L3 8-3 5-9 7z" fill="none" stroke="#fff5d7aa" stroke-dasharray="3 2"/></svg>Megyehatár: kattints a megyére az összesítőért</div>`;
+      <div class="skalaszam"><span>&lt;${ms(5.5)}</span><span>${ms(6.4)}</span><span>${ms(7.1)}</span><span>${ms(7.4)}+ m/s</span></div>
+      <div class="sor kicsi">${L('Átlagos szélsebesség 150 m-en, modell (GWA)', 'Mean wind speed at 150 m, model (GWA)')} ${biz('V')}</div>`;
+    if (reteg.parkok) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="#0c1628" stroke="#7fd3ff"/><path d="M0 .5V6.5M0 0V-5.5M0 0L-4.7 2.7M0 0L4.7 2.7" stroke="#e9f7ff" stroke-width="1.3" stroke-linecap="round"/></svg>${L('Működő szélpark, méret ~ MW', 'Operating wind farm, size ~ MW')}</div>
+      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="5" fill="#121e33" stroke="#7a8fae"/></svg>${L('3 MW alatti, egy-két torony', 'Under 3 MW, one or two turbines')}</div>
+      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9.5" fill="#0c1628" stroke="#7fd3ff" stroke-width="2"/><text y="3.5" text-anchor="middle" font-size="9" font-weight="700" fill="#e9f7ff">3</text></svg>${L('Csoport: szám = jelek, kék = park MW, sárga = csomópontok; kattintásra nagyít', 'Group: number = markers, blue = wind farm MW, yellow = nodes; click to zoom')}</div>
+      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="#0c1628" stroke="#8ee08e" stroke-dasharray="3 2"/></svg>${L('Jogerős engedély, még nem épült', 'Final permit, not yet built')}</div>`;
+    if (reteg.tender) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e3c27a"/><circle r="6.5" fill="none" stroke="#ffffff30" stroke-width="2.4"/><circle r="6.5" fill="none" stroke="#f0a24a" stroke-width="2.4" stroke-dasharray="25 41" transform="rotate(-90)"/></svg>${L('Csomópont: szám = meghirdetett MVA, ív = kiosztott rész', 'Node: number = MVA offered, arc = share awarded')}</div>
+      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e2675a" stroke-dasharray="2 1.5"/><path d="M-4-4L4 4M4-4L-4 4" stroke="#e2675a" stroke-width="1.6"/></svg>${L('Visszavont csomópont', 'Withdrawn node')}</div>
+      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#b48cf0" stroke-dasharray="2.5 2"/></svg>${L('Korábbi (2024-es) kör', 'Earlier (2024) round')}</div>`;
+    if (reteg.sugar) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="rgba(255,79,216,.3)" stroke="#ff4fd8" stroke-width="2" stroke-dasharray="4 2.5"/></svg>${L('19 km: ennyire lehet a park a csomóponttól', '19 km: maximum distance of the farm from the node')} ${biz('V')}</div>`;
+    if (reteg.jaras) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="M-8 6L-5-7 7-5 8 7z" fill="rgba(180,140,240,.45)" stroke="#d6c2ff"/></svg>${L('Könnyített járás székhelye (nem a járás határa)', 'Seat of a fast-track district (not the district boundary)')}</div>`;
+    if (reteg.megye) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="M-9-5L-2-8 4-4 9-6V6L3 8-3 5-9 7z" fill="none" stroke="#fff5d7aa" stroke-dasharray="3 2"/></svg>${L('Megyehatár: kattints a megyére az összesítőért', 'County border: click a county for its summary')}</div>`;
     if (reteg.halo) h += `<div class="sor"><svg width="22" height="12" viewBox="0 0 22 12"><path d="M1 3h20" stroke="#c77dff" stroke-width="3"/><path d="M1 9h20" stroke="#ff5d5d" stroke-width="2.2"/></svg>750 kV · 400 kV</div>
       <div class="sor"><svg width="22" height="12" viewBox="0 0 22 12"><path d="M1 3h20" stroke="#ffa94d" stroke-width="1.7"/><path d="M1 9h20" stroke="#8ec5ff" stroke-width="1.1"/></svg>220 kV · 120–132 kV</div>
-      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><rect x="-4" y="-4" width="8" height="8" rx=".7" fill="#0c1628" stroke="#ff5d5d" stroke-width="1.3"/></svg>Alállomás (a 132 kV-osak nagyítva) ${biz('V')}</div>`;
-    h += `<div class="meta">Állapot: ${D.allapot} A működő parkok az OSM-turbinák súlypontján, a csomópontok és engedélyek a település közepén ülnek. Kizoomolva a közeli jelek csoportba húzódnak, nagyításra szétnyílnak. Források: Almanach.</div>`;
+      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><rect x="-4" y="-4" width="8" height="8" rx=".7" fill="#0c1628" stroke="#ff5d5d" stroke-width="1.3"/></svg>${L('Alállomás (a 132 kV-osak nagyítva)', 'Substation (132 kV ones when zoomed in)')} ${biz('V')}</div>`;
+    h += `<div class="meta">${L(`Állapot: ${D.allapot} A működő parkok az OSM-turbinák súlypontján, a csomópontok és engedélyek a település közepén ülnek. Kizoomolva a közeli jelek csoportba húzódnak, nagyításra szétnyílnak. Források: Almanach.`, `As of ${D.allapot}. Operating farms sit at the centroid of their OSM turbines; nodes and permitted farms at the settlement centre. Zoomed out, nearby markers merge into groups and split apart as you zoom in. Sources: Almanac.`)}</div>`;
     jm.innerHTML = h;
     jm.querySelector('.csuk').onclick = () => { jm.classList.toggle('zart'); jelmagyarazat(); };
   }
@@ -504,32 +517,32 @@
     if (kijelolt) kijelolt.g.classList.remove('kijelolt');
     kijelolt = o; if (o) o.g.classList.add('kijelolt');
   }
-  const szelSor = (x, y) => { const v = helyiSzel(x, y); return v ? `<dt>Szél 150 m-en</dt><dd>≈${ms(v)} m/s <span class="biz V">modell</span></dd>` : ''; };
+  const szelSor = (x, y) => { const v = helyiSzel(x, y); return v ? `<dt>${L('Szél 150 m-en', 'Wind at 150 m')}</dt><dd>≈${ms(v)} m/s <span class="biz V">${L('modell', 'model')}</span></dd>` : ''; };
   function parkPanel(p) {
     const t = p.xy ? [p.xy[0], p.xy[1], +(p.xy[0] / (A.cos * A.k) + A.lon0).toFixed(3), +(A.lat0 - p.xy[1] / A.k).toFixed(3)] : tele(p.t);
-    panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">Működő szélerőmű · ${esc(p.megye)} megye ${biz(p.biz)}</div>
-      <dl><dt>Teljesítmény</dt><dd>${szam(p.mw, 2)} MW</dd><dt>Tornyok</dt><dd>${p.db} db (átlag ${szam(p.mw / p.db, 2)} MW/db)</dd><dt>Üzembe helyezés</dt><dd>${p.ev}</dd>
+    panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">${L(`Működő szélerőmű · ${esc(p.megye)} megye`, `Operating wind farm · ${esc(p.megye)} County`)} ${biz(p.biz)}</div>
+      <dl><dt>${L('Teljesítmény', 'Capacity')}</dt><dd>${szam(p.mw, 2)} MW</dd><dt>${L('Tornyok', 'Turbines')}</dt><dd>${p.db} ${L('db (átlag', '(avg.')} ${szam(p.mw / p.db, 2)} ${L('MW/db)', 'MW each)')}</dd><dt>${L('Üzembe helyezés', 'Commissioned')}</dt><dd>${p.ev}</dd>
       ${szelSor(t[0], t[1])}</dl>
-      <p class="megj">Részesedés az MSZÉT-féle 329,3 MW-os összesből: <b>${szam(p.mw / 329.3 * 100)}%</b>.</p>${p.m ? `<p class="megj">${esc(p.m)}</p>` : ''}
-      <p class="megj kicsi" style="color:var(--halk)">Hely: ${t[3]}° É, ${t[2]}° K (az OSM-ben a település határán belül jelölt turbinák súlypontja). A szélsebesség hosszú távú modellezett átlag, nem mérés.</p>` + forrasHTML([...p.f, 'gwa']));
+      <p class="megj">${L('Részesedés az MSZÉT-féle', 'Share of the MSZÉT national total of')} ${szam(329.3)} ${L('MW-os összesből', 'MW')}: <b>${szam(p.mw / 329.3 * 100)}%</b>.</p>${p.m ? `<p class="megj">${esc(p.m)}</p>` : ''}
+      <p class="megj kicsi" style="color:var(--halk)">${L(`Hely: ${t[3]}° É, ${t[2]}° K (az OSM-ben a település határán belül jelölt turbinák súlypontja). A szélsebesség hosszú távú modellezett átlag, nem mérés.`, `Location: ${t[3]}° N, ${t[2]}° E (centroid of the turbines mapped in OSM within the municipality). Wind speed is a long-term modelled mean, not a measurement.`)}</p>` + forrasHTML([...p.f, 'gwa']));
   }
   function engPanel(p, o) {
-    panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">Jogerős építési engedély, még nem épült ${biz(p.biz)}</div>
-      <dl><dt>Teljesítmény</dt><dd>${szam(p.mw, 2)} MW</dd><dt>Gépek</dt><dd>${p.db} db</dd><dt>Állapot</dt><dd>${esc(p.ev)}</dd>${szelSor(o.x, o.y)}</dl>
+    panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">${L('Jogerős építési engedély, még nem épült', 'Final building permit, not yet built')} ${biz(p.biz)}</div>
+      <dl><dt>${L('Teljesítmény', 'Capacity')}</dt><dd>${szam(p.mw, 2)} MW</dd><dt>${L('Gépek', 'Turbines')}</dt><dd>${p.db}${L(' db', '')}</dd><dt>${L('Állapot', 'Status')}</dt><dd>${esc(p.ev)}</dd>${szelSor(o.x, o.y)}</dl>
       <p class="megj">${esc(p.m)}</p>` + forrasHTML([...p.f, 'gwa']));
   }
   function cspPanel(p) {
     const ar = p.mva ? p.kioszt / p.mva : 0;
     const R = D.csomopont_biz;
-    panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">1. forduló csatlakozási pont · ${p.kv} kV ${biz(R.mva)}</div>
-      <dl><dt>Meghirdetve</dt><dd>${szam(p.mva)} MVA</dd><dt>Kiosztva</dt><dd>${p.visszavonva ? '– (visszavonva)' : szam(p.kioszt) + ' MVA'}</dd>
-      <dt>Szabadon maradt</dt><dd>${p.visszavonva ? szam(p.mva) : szam(p.mva - p.kioszt)} MVA</dd>
-      ${(() => { const [x, y] = cspPont(p); const h = helyiSzel(x, y), k = korSzel(x, y, R19); return (h ? `<dt>Szél a csomópontnál</dt><dd>≈${ms(h)} m/s</dd>` : '') + (k ? `<dt>19 km-es körben</dt><dd>átlag ≈${ms(k.atl)}, legjobb ≈${ms(k.max)} m/s</dd>` : ''); })()}</dl>
+    panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">${L('1. forduló csatlakozási pont', 'Round 1 connection node')} · ${p.kv} kV ${biz(R.mva)}</div>
+      <dl><dt>${L('Meghirdetve', 'Offered')}</dt><dd>${szam(p.mva)} MVA</dd><dt>${L('Kiosztva', 'Awarded')}</dt><dd>${p.visszavonva ? L('– (visszavonva)', '– (withdrawn)') : szam(p.kioszt) + ' MVA'}</dd>
+      <dt>${L('Szabadon maradt', 'Left unallocated')}</dt><dd>${p.visszavonva ? szam(p.mva) : szam(p.mva - p.kioszt)} MVA</dd>
+      ${(() => { const [x, y] = cspPont(p); const h = helyiSzel(x, y), k = korSzel(x, y, R19); return (h ? `<dt>${L('Szél a csomópontnál', 'Wind at the node')}</dt><dd>≈${ms(h)} m/s</dd>` : '') + (k ? `<dt>${L('19 km-es körben', 'Within 19 km')}</dt><dd>${L('átlag', 'mean')} ≈${ms(k.atl)}, ${L('legjobb', 'best')} ≈${ms(k.max)} m/s</dd>` : ''); })()}</dl>
       <div class="csik"><i style="width:${(ar * 100).toFixed(0)}%"></i></div>
-      ${p.ny.length ? `<div class="kicsi" style="color:var(--halk)">Nyertesek ${biz(R.nyertes)}</div><ul>${p.ny.map(([n, v]) => `<li>${esc(n)}: <b>${ms(v)} MVA</b></li>`).join('')}</ul>` : ''}
+      ${p.ny.length ? `<div class="kicsi" style="color:var(--halk)">${L('Nyertesek', 'Winners')} ${biz(R.nyertes)}</div><ul>${p.ny.map(([n, v]) => `<li>${esc(n)}: <b>${ms(v)} MVA</b></li>`).join('')}</ul>` : ''}
       ${p.m ? `<p class="megj">${esc(p.m)}</p>` : ''}
-      <p class="megj kicsi" style="color:var(--halk)">A pont a(z) ${esc(p.t)} település közepén van, az alállomás pontos helye nincs ellenőrizve. ${biz(R.hely)} A park legfeljebb 19 km-re lehet a csomóponttól.</p>
-      <p class="megj kicsi" style="color:var(--halk)">Szél: Global Wind Atlas, 150 m, hosszú távú átlag, modell. ${biz('V')}</p>
+      <p class="megj kicsi" style="color:var(--halk)">${L(`A pont a(z) ${esc(p.t)} település közepén van, az alállomás pontos helye nincs ellenőrizve.`, `The marker sits at the centre of ${esc(p.t)}; the exact substation location is not verified.`)} ${biz(R.hely)} ${L('A park legfeljebb 19 km-re lehet a csomóponttól.', 'The wind farm may be at most 19 km from the node.')}</p>
+      <p class="megj kicsi" style="color:var(--halk)">${L('Szél: Global Wind Atlas, 150 m, hosszú távú átlag, modell.', 'Wind: Global Wind Atlas, 150 m, long-term mean, model.')} ${biz('V')}</p>
       ${forrasHTML([...R.f, 'gwa'])}`);
   }
   let megyeKij = null;
@@ -548,29 +561,29 @@
     const elso = sz.filter((v) => v >= 7).length;
     const al = RT.allomas.filter((a) => pontBenne(i, a[0], a[1]));
     const al220 = al.filter((a) => a[2] >= 220).length;
-    panel(`<h2>${esc(n)}</h2><div class="alcimsor">Megyei összesítő</div>
-      <dl><dt>Működő szélpark</dt><dd>${pk.length ? `${pk.length} helyszín · ${szam(mw, 1)} MW · ${db} torony` : 'nincs'}</dd>
-      <dt>Jogerős engedély</dt><dd>${eng.length ? eng.map((p) => `${esc(p.nev)} (${szam(p.mw, 2)} MW)`).join(', ') : 'nincs'}</dd>
-      <dt>1. forduló</dt><dd>${cs.length ? `${cs.length} csomópont · ${szam(cs.reduce((s, p) => s + p.mva, 0))} MVA meghirdetve · ${szam(cs.reduce((s, p) => s + (p.visszavonva ? 0 : p.kioszt), 0))} MVA kiosztva` : 'nem volt csomópont'}</dd>
-      <dt>Szél 150 m-en</dt><dd>${atl ? `átlag ≈${ms(atl)} m/s, max ≈${ms(Math.max(...sz))} m/s` : '–'}</dd>
-      ${atl ? `<dt>7 m/s feletti terület</dt><dd>${szam(elso / sz.length * 100, 0)}% (hatszögek alapján)</dd>` : ''}
-      <dt>Alállomás (120 kV+)</dt><dd>${al.length} db, ebből 220 kV vagy több: ${al220}</dd></dl>
-      ${pk.length ? `<ul>${pk.sort((a, b) => b.mw - a.mw).map((p) => `<li>${esc(p.nev)}: <b>${szam(p.mw, 2)} MW</b>, ${p.db} torony ${biz(p.biz)}</li>`).join('')}</ul>` : ''}
-      <p class="megj kicsi" style="color:var(--halk)">A szél modellérték (GWA), a megye hatszögeire átlagolva ${biz('V')}. A csomópontok és engedélyek megyéjét a település közepe alapján számolom. Az alállomások az OSM szerint ${biz('V')}.</p>
+    panel(`<h2>${esc(n)}</h2><div class="alcimsor">${L('Megyei összesítő', 'County summary')}</div>
+      <dl><dt>${L('Működő szélpark', 'Operating wind farms')}</dt><dd>${pk.length ? `${pk.length} ${L('helyszín', 'sites')} · ${szam(mw, 1)} MW · ${db} ${L('torony', 'turbines')}` : L('nincs', 'none')}</dd>
+      <dt>${L('Jogerős engedély', 'Final permit')}</dt><dd>${eng.length ? eng.map((p) => `${esc(p.nev)} (${szam(p.mw, 2)} MW)`).join(', ') : L('nincs', 'none')}</dd>
+      <dt>${L('1. forduló', 'Round 1')}</dt><dd>${cs.length ? `${cs.length} ${L('csomópont', 'nodes')} · ${szam(cs.reduce((s, p) => s + p.mva, 0))} ${L('MVA meghirdetve', 'MVA offered')} · ${szam(cs.reduce((s, p) => s + (p.visszavonva ? 0 : p.kioszt), 0))} ${L('MVA kiosztva', 'MVA awarded')}` : L('nem volt csomópont', 'no node')}</dd>
+      <dt>${L('Szél 150 m-en', 'Wind at 150 m')}</dt><dd>${atl ? `${L('átlag', 'mean')} ≈${ms(atl)} m/s, max ≈${ms(Math.max(...sz))} m/s` : '–'}</dd>
+      ${atl ? `<dt>${L('7 m/s feletti terület', 'Area above 7 m/s')}</dt><dd>${szam(elso / sz.length * 100, 0)}% ${L('(hatszögek alapján)', '(by hexagons)')}</dd>` : ''}
+      <dt>${L('Alállomás (120 kV+)', 'Substations (120 kV+)')}</dt><dd>${al.length}${L(' db, ebből 220 kV vagy több: ', ', of which 220 kV or more: ')}${al220}</dd></dl>
+      ${pk.length ? `<ul>${pk.sort((a, b) => b.mw - a.mw).map((p) => `<li>${esc(p.nev)}: <b>${szam(p.mw, 2)} MW</b>, ${p.db} ${L('torony', 'turbines')} ${biz(p.biz)}</li>`).join('')}</ul>` : ''}
+      <p class="megj kicsi" style="color:var(--halk)">${L('A szél modellérték (GWA), a megye hatszögeire átlagolva', 'Wind is a model value (GWA), averaged over the county’s hexagons')} ${biz('V')}. ${L('A csomópontok és engedélyek megyéjét a település közepe alapján számolom. Az alállomások az OSM szerint', 'Nodes and permits are assigned to counties by settlement centre. Substations per OSM')} ${biz('V')}.</p>
       ${forrasHTML(['mszet', 'osmT', 'mekhE', 'gwa', 'osmH'])}`);
   }
   function allomasPanel(a, o) {
     const [x, y, kv, nev, op] = a;
     let leg = null; D.csomopontok.forEach((p) => { const [px, py] = cspPont(p); const d = Math.hypot(px - x, py - y) / KM; if (!leg || d < leg.d) leg = {p, d}; });
-    panel(`<h2>${esc(nev || 'Névtelen alállomás')}</h2><div class="alcimsor">Alállomás · ${kv === 120 ? '120–132' : kv} kV ${biz('V')}</div>
-      <dl>${op ? `<dt>Üzemeltető</dt><dd>${esc(op)}</dd>` : ''}${szelSor(x, y)}
-      ${leg ? `<dt>Legközelebbi csomópont</dt><dd>${esc(leg.p.nev)}, ≈${szam(leg.d, 0)} km</dd>` : ''}</dl>
-      <p class="megj kicsi" style="color:var(--halk)">Az OSM közösségi adat: a feszültségszint és a név hiányos vagy elavult lehet. Nem a MAVIR hivatalos térképe.</p>
+    panel(`<h2>${esc(nev || L('Névtelen alállomás', 'Unnamed substation'))}</h2><div class="alcimsor">${L('Alállomás', 'Substation')} · ${kv === 120 ? '120–132' : kv} kV ${biz('V')}</div>
+      <dl>${op ? `<dt>${L('Üzemeltető', 'Operator')}</dt><dd>${esc(op)}</dd>` : ''}${szelSor(x, y)}
+      ${leg ? `<dt>${L('Legközelebbi csomópont', 'Nearest node')}</dt><dd>${esc(leg.p.nev)}, ≈${szam(leg.d, 0)} km</dd>` : ''}</dl>
+      <p class="megj kicsi" style="color:var(--halk)">${L('Az OSM közösségi adat: a feszültségszint és a név hiányos vagy elavult lehet. Nem a MAVIR hivatalos térképe.', 'OSM is community data: voltage and name may be incomplete or outdated. This is not the official MAVIR (TSO) map.')}</p>
       ${forrasHTML(['osmH', 'gwa'])}`);
   }
   function egyebPanel(p) {
-    panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">Korábbi csatlakozási kör ${biz(p.biz)}</div>
-      <dl><dt>Kapacitás</dt><dd>${szam(p.mva)} MW</dd></dl><p class="megj">${esc(p.m)}</p>${forrasHTML(p.f)}`);
+    panel(`<h2>${esc(p.nev)}</h2><div class="alcimsor">${L('Korábbi csatlakozási kör', 'Earlier connection round')} ${biz(p.biz)}</div>
+      <dl><dt>${L('Kapacitás', 'Capacity')}</dt><dd>${szam(p.mva)} MW</dd></dl><p class="megj">${esc(p.m)}</p>${forrasHTML(p.f)}`);
   }
 
   /* ---------- Almanach ---------- */
@@ -580,7 +593,84 @@
   const cspSzel = cs.map((p) => { const [x, y] = cspPont(p); return {p, h: helyiSzel(x, y), k: korSzel(x, y, R19)}; });
   const parkSzel = (() => { let s = 0, w = 0; D.parkok.forEach((p) => { const t = p.xy || tele(p.t); const v = helyiSzel(t[0], t[1]); if (v) { s += v * p.mw; w += p.mw; } }); return s / w; })();
   const orszSzel = SZEL.filter(Boolean).reduce((a, b) => a + b, 0) / SZEL.filter(Boolean).length / 10;
-  const OLDALAK = [
+  const FG = {Hivatalos: 'Official', 'Mért': 'Measured', Modell: 'Model', 'Összesítő': 'Compilation', 'Sajtó': 'Press', 'Térképalap': 'Base map'};
+  const OLDALAK_EN = [
+    ['Overview', `<h2>Overview</h2>
+      <p>${biz('B')} Hungary has about <b>325 MW</b> of operating wind capacity (Energiaklub: 325 MW, Világgazdaság: 323.3 MW), with 172 turbines according to the 2011 MSZÉT (Hungarian Wind Energy Association) compilation, at 31 sites when grouped by municipality. No new wind farm has been built since 2011. In 2025 wind supplied <b>1.7%</b> of domestic electricity generation (Electricity Maps) ${biz('V')}.</p>
+      <p>${biz('B')} The concentration is visible on the map: of the ${szam(parkSum)} MW in the site list, ${szam(nyugat)} MW (${szam(nyugat / parkSum * 100, 0)}%) stands in Győr-Moson-Sopron, Komárom-Esztergom and Vas counties.</p>
+      <h4>Why did it stall?</h4>
+      <ul>
+        <li>${biz('B')} A 410 MW tender was launched in 2009 (68 companies, 1,175.75 MW of bids), but it was withdrawn on 15 July 2010, before results were announced (Világgazdaság, Wolf Theiss).</li>
+        <li>${biz('B')} From 2016, Government Decree 277/2016 required a 12 km setback from areas zoned for development, which in practice ruled out new wind farms.</li>
+        <li>${biz('B')} In December 2023 the setback was cut to 700 m, but tower height was capped at 130 m. In July 2026 (promulgated 30 July) the maximum nacelle height was raised to 199 m (CMS).</li>
+      </ul>
+      <h4>2026</h4>
+      <ul>
+        <li>${biz('B')} Target: 4,000 MW, tendered by 2030, with at least one round a year from 2027.</li>
+        <li>${biz('B')} Two projects already hold a final building permit: Ács (ALTEO, 19.95 MW) and Bana (4 × 7.2 MW, 215 m tip height).</li>
+        <li>${biz('V')} In 25 designated “fast-track” districts, permitting deadlines are shorter. This does not apply to Natura 2000, protected or defence areas.</li>
+      </ul>
+      <p class="kicsi">With the wind layer switched off, hexagon colours are decorative only (by county), not data.</p>`],
+    ['Wind', `<h2>Where does the wind blow?</h2>
+      <p>${biz('V')} The base colour is the <b>Global Wind Atlas</b> long-term mean wind speed at 150 m, averaged per hexagon (about 6 km). It is a modelled value, not a measurement: good for order-of-magnitude comparison, not for site selection.</p>
+      <p>${biz('V')} The national mean at 150 m is ≈${ms(orszSzel)} m/s. At existing wind farms, capacity-weighted, it is ≈${ms(parkSzel)} m/s.</p>
+      <table><thead><tr><th>Node</th><th class="sz">MVA</th><th class="sz">Awarded</th><th class="sz">Wind at node</th><th class="sz">Within 19 km (mean / max)</th></tr></thead><tbody>
+      ${cspSzel.map(({p, h, k}) => `<tr><td>${esc(p.nev)}</td><td class="sz">${szam(p.mva)}</td><td class="sz">${p.visszavonva ? '–' : szam(p.kioszt)}</td><td class="sz">${h ? ms(h) : '–'}</td><td class="sz">${k ? ms(k.atl) + ' / ' + ms(k.max) : '–'}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="kerdes"><p><b>What this shows</b> ${biz('V')}: Ócsa, the largest node and the one left almost empty, is also the least windy of the nine. The other nodes sit in noticeably windier locations. Since power scales with the cube of wind speed, a 0.5–0.7 m/s difference means roughly 25–40% in theoretical output. Whether this was the decisive factor is unknown ${biz('S')}.</p></div>`],
+    ['Round 1 (2026)', `<h2>Round 1: 702 MVA, 9 nodes</h2>
+      <p>${biz('B')} Launched by MEKH (the Hungarian Energy and Public Utility Regulatory Authority) on 30 August 2026. At the bid opening on 2 November there were 46 bids: 37 bidders requested 1,834 MVA, backed by 2,289 MW of wind capacity. Results were announced on 13 December: 26 valid bids, 10 winners (3 partial), <b>253.9 MVA (36%)</b> awarded.</p>
+      <table><thead><tr><th>Node</th><th>kV</th><th class="sz">Offered</th><th class="sz">Awarded</th><th>Winner(s)</th></tr></thead><tbody>
+      ${cs.map((p) => `<tr><td>${esc(p.nev)}</td><td>${p.kv}</td><td class="sz">${szam(p.mva)}</td><td class="sz">${p.visszavonva ? 'withdrawn' : szam(p.kioszt)}</td><td>${p.ny.map((n) => esc(n[0])).join(', ') || '–'}</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td></td><td class="sz"><b>${szam(cs.reduce((s, p) => s + p.mva, 0))}</b></td><td class="sz"><b>${szam(cs.reduce((s, p) => s + p.kioszt, 0))}</b></td><td></td></tr></tbody></table>
+      <p class="kicsi">Per-node figures, winners, scores and the 26 valid / 20 invalid bids were checked against MEKH’s summary evaluation and its Annex 1. The bid-opening figures (37 bidders, 1,834 MVA, 2,289 MW) come from 444.hu ${biz('B')}.</p>
+      <h4>What happened?</h4>
+      <ul>
+        <li>${biz('B')} The most bids, 15, went to Szombathely OVIT (755 MVA requested against 200). On 11 December the minister removed the node following defence and environmental objections, so all 15 bids became invalid.</li>
+        <li>${biz('B')} Ócsa (255 MVA) received a single bid, which won unopposed with 10 points. 206 MVA remained unallocated. Székesfehérvár Nyugat received no bids.</li>
+        <li>${biz('B')} The top score was 90 points, reached by four companies named Greenergy, each ranking first at its node. None of MVM’s five bids won.</li>
+      </ul>
+      <div class="kerdes"><p><b>What the map shows</b> ${biz('V')}: demand was where the wind and the existing wind farms are (Vas, Little Hungarian Plain). Most of the offered capacity, however, was placed in Pest and Fejér counties. Per the Wind page, Ócsa is the least windy node.</p></div>`],
+    ['New round (21 Dec)', `<h2>New round: 21 December</h2>
+      <ul>
+        <li>${biz('V')} István Kapitány, Minister for Economy and Energy, announced a new wind tender for 21 December, building on the lessons of Round 1.</li>
+        <li>${biz('V')} According to Portfolio, it may cover about <b>400 MW</b>, with terms published before year end.</li>
+        <li>${biz('S')} Locations: <b>not yet known</b>. Per a government statement, unused capacity will be re-tendered “at other locations”.</li>
+        <li>${biz('V')} Local communities can still receive one-off and annual contributions and an ownership stake of up to 25%.</li>
+        <li>${biz('V')} Background: the European Commission reportedly objected to the removal of the Szombathely node. The government’s position is that the milestone refers to capacity offered, not awarded.</li>
+      </ul>`],
+    ['Tender rules', `<h2>Key rules of Round 1</h2>
+      <ul>
+        <li>${biz('B')} At least <b>14 MVA</b> of feed-in per bid (which is why 1.7 MVA at Kisbér and 0.4 MVA at Komárom went unallocated). One power plant per node.</li>
+        <li>${biz('V')} The site must be at least 1 ha and at most <b>19 km</b> from the node (see the “19 km” layer).</li>
+        <li>${biz('V')} At most 200 MVA per corporate group in total and 100 MVA per node.</li>
+        <li>${biz('V')} Participation fee HUF 3 million per bid. Bid bond: 0.5% of the reference value (HUF 406 million/MW), about HUF 2 million/MW. Performance bond at least 2.5%.</li>
+        <li>${biz('V')} Scoring out of 100: up to 15 points for energy storage, 10 points for a brownfield site (no one received these).</li>
+        <li>${biz('V')} Energy communities: purchase right of up to 25%.</li>
+        <li>${biz('V')} Final building permit by 1 January 2030, earliest connection 30 September 2030, commercial operation by 30 September 2032 at the latest.</li>
+        <li>${biz('B')} The connection right is not state aid and does not exempt the project from permits.</li>
+      </ul>
+      <p class="kicsi">The government’s summer announcement still stated a 15 MW / 15 MVA minimum. MEKH’s results confirm the 14 MVA threshold, so the draft changed.</p>`],
+    ['Uncertainties', `<h2>What this page does not know</h2>
+      <ul>
+        <li>${biz('B')} <b>Locations are approximate.</b> Operating wind farms sit at the centroid of the turbines mapped in OSM within the municipality; nodes and permitted projects sit at the settlement centre, not at the substation or turbine locations.</li>
+        <li>${biz('V')} <b>Komárom-Esztergom breakdown.</b> The 2011 MSZÉT table is incomplete here (Kocs’s 7 turbines listed without capacity; the rows add up to only 296.9 MW of 329.3). Turbine counts for Ács, Kisigmánd and Nagyigmánd therefore come from OSM, with capacity = turbines × 2 MW. The resulting 328.9 MW total matches the MSZÉT summary, but the split between farms follows municipal borders.</li>
+        <li>${biz('V')} <b>Wind speed is a model.</b> Global Wind Atlas long-term mean, averaged per hexagon. Terrain details and individual sites may differ.</li>
+        <li>${biz('S')} <b>Turbine types</b>: per the MSZÉT list most machines are 2 MW. Models and rotor sizes are not shown.</li>
+        <li>${biz('V')} <b>Grid</b>: OpenStreetMap, community data. Line voltages and substation names may be incomplete; this is not the official MAVIR map.</li>
+        <li>${biz('S')} <b>Vadosfa (2024)</b>: a single press source. The fate of the 700 MW connection right is unclear.</li>
+      </ul>`],
+    ['Sources', (() => {
+      const cs2 = {};
+      Object.values(D.forrasok).forEach((f) => (cs2[f.g || 'Egyéb'] ||= []).push(f));
+      const sor = ['Hivatalos', 'Mért', 'Modell', 'Összesítő', 'Sajtó', 'Térképalap'];
+      return `<h2>Sources</h2>
+      <p class="kicsi">By source type: <b>Official</b> (regulatory or stock-exchange disclosure), <b>Measured</b>, <b>Model</b>, <b>Compilation</b> (someone else’s processing), <b>Press</b>. A source is cited only where I found the figure in it myself. Most sources are in Hungarian.</p>
+      ${sor.filter((g) => cs2[g]).map((g) => `<h4>${FG[g]}</h4><ul>${cs2[g].map((f) => `<li><a href="${f.u}" target="_blank" rel="noopener">${esc(f.n)}</a></li>`).join('')}</ul>`).join('')}
+      <p class="kicsi">The look is inspired by strategy-game maps; own implementation, no external libraries. Data as of ${D.allapot}.</p>`;
+    })()]
+  ];
+  const OLDALAK = EN ? OLDALAK_EN : [
     ['Helyzetkép', `<h2>Helyzetkép</h2>
       <p>${biz('B')} Magyarországon kb. <b>325 MW</b> szélerőmű működik (Energiaklub: 325, Világgazdaság: 323,3 MW), az MSZÉT 2011-es összesítése szerint 172 toronnyal (településenként 31 helyszín). 2011 óta nem épült új park. 2025-ben a szél a hazai áramtermelés <b>1,7%</b>-át adta (Electricity Maps) ${biz('V')}.</p>
       <p>${biz('B')} A koncentráció a térképen is látszik: a településenkénti lista ${szam(parkSum)} MW-jából ${szam(nyugat)} MW (${szam(nyugat / parkSum * 100, 0)}%) Győr-Moson-Sopron, Komárom-Esztergom és Vas megyében áll.</p>
@@ -693,6 +783,38 @@
     } else return;
     e.preventDefault();
   });
+
+  /* ---------- statikus szövegek angolul + nyelvváltó ---------- */
+  const nyGomb = $('#nyelvGomb');
+  nyGomb.textContent = EN ? 'HU' : 'EN';
+  nyGomb.title = EN ? 'Magyar változat' : 'English version';
+  nyGomb.setAttribute('aria-label', nyGomb.title);
+  nyGomb.onclick = () => { const u = new URL(location.href); u.searchParams.set('lang', EN ? 'hu' : 'en'); location.href = u.toString(); };
+  if (EN) {
+    document.title = 'Wind · Hungary wind energy map';
+    const at = (sel, attr, v) => { const e = $(sel); if (e) e.setAttribute(attr, v); };
+    const tx = (sel, v) => { const e = $(sel); if (e) e.textContent = v; };
+    at('meta[name=description]', 'content', 'Hungary’s wind energy on a map: operating wind farms, the nodes and results of the 2026 wind grid-capacity tender, wind resource and grid.');
+    tx('.cimszo', 'Wind'); at('.cimer', 'title', 'Back to rappdaniel.hu');
+    at('#hozamok', 'aria-label', 'National figures');
+    at('#sugoGomb', 'title', 'Controls (?)'); at('#sugoGomb', 'aria-label', 'Controls');
+    at('#almanachGomb', 'title', 'Almanac: background and sources (A)'); at('#almanachGomb', 'aria-label', 'Almanac');
+    at('#svg', 'aria-label', 'Hexagon map of Hungary with wind farms and tender nodes');
+    at('#jelmagyarazat', 'aria-label', 'Legend');
+    at('#zBe', 'aria-label', 'Zoom in'); at('#zKi', 'aria-label', 'Zoom out');
+    at('#zAlap', 'aria-label', 'Whole country'); at('#zAlap', 'title', 'Whole country (0)');
+    at('#lencsek', 'aria-label', 'Layers');
+    const LN = {szel: 'Wind 150 m', parkok: 'Wind farms', tender: 'Round 1', sugar: '19 km', jaras: 'Fast-track districts', megye: 'Counties', halo: 'Grid'};
+    lencseGombok.forEach((b) => { b.querySelector('span').textContent = LN[b.dataset.l]; });
+    at('#panelBezar', 'aria-label', 'Close');
+    at('#almanach', 'aria-label', 'Almanac'); at('#almanachBezar', 'aria-label', 'Close almanac');
+    alnav.querySelector('.alcim').textContent = 'Almanac';
+    at('#sugo', 'aria-label', 'Controls'); at('#sugo .bezar', 'aria-label', 'Close');
+    sugo.querySelector('.allap').innerHTML = `<h2>Controls</h2>
+    <p><b>Pan:</b> drag or arrow keys · <b>Zoom:</b> scroll wheel, +/−, double-click, pinch · <b>0</b>: whole country</p>
+    <p><b>Click</b> a wind farm or node for details with sources. <b>1–7</b>: toggle layers · click a county: county summary · <b>A</b>: Almanac · <b>Esc</b>: close.</p>
+    <p>Certainty labels: <span class="biz B">Confident</span> several independent sources agree, <span class="biz V">Probable</span> one reliable source or an approximation, <span class="biz S">Speculative</span> incomplete or conflicting data.</p>`;
+  }
 
   jelmagyarazat();
   if (innerWidth < 760) jm.classList.add('zart'), jelmagyarazat();

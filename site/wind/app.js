@@ -153,13 +153,19 @@
   const cspPont = (c) => { if (c.ll) return llPont(c.ll); const t = tele(c.t); return [t[0] + (c.dx || 0) * .5, t[1] + (c.dy || 0) * .5]; };
   const F2 = D.fordulo2 || [];
   const korok = D.csomopontok.map((p) => ({p, r: R19, r2: false})).concat(F2.map((p) => ({p, r: p.km * KM, r2: true})));
-  let sd = '';
-  A.hex.forEach(([c, r]) => {
-    const [x, y] = hexKozep(c, r);
-    if (korok.some(({p, r: kr}) => { const [px, py] = cspPont(p); return Math.hypot(px - x, py - y) <= kr; })) sd += hexUt(x, y, R * .96);
+  // fordulónként külön csoport: a távolságkör csak a bekapcsolt forduló(k) köreit mutatja
+  const sugarResz = [false, true].map((r2) => {
+    const kl = korok.filter((q) => q.r2 === r2);
+    let sd = '';
+    A.hex.forEach(([c, r]) => {
+      const [x, y] = hexKozep(c, r);
+      if (kl.some(({p, r: kr}) => { const [px, py] = cspPont(p); return Math.hypot(px - x, py - y) <= kr; })) sd += hexUt(x, y, R * .96);
+    });
+    const hx = el('path', {d: sd, class: r2 ? 'f2' : ''}, sugarHexG);
+    const kg = el('g', {}, sugarG);
+    kl.forEach(({p, r}) => { const [x, y] = cspPont(p); el('circle', {cx: x, cy: y, r, class: r2 ? 'f2' : ''}, kg); });
+    return {hx, kg, reteg: r2 ? 'tender2' : 'tender'};
   });
-  el('path', {d: sd}, sugarHexG);
-  korok.forEach(({p, r, r2}) => { const [x, y] = cspPont(p); el('circle', {cx: x, cy: y, r, class: r2 ? 'f2' : ''}, sugarG); });
 
   /* ---------- jelek (képernyő-koordinátában, hogy olvashatók maradjanak) ---------- */
   const jelLista = [];   // {g, x, y, prio, cimke:{w,h,el}, tipus}
@@ -482,7 +488,10 @@
   function retegAllit(n, ertek) {
     reteg[n] = ertek ?? !reteg[n];
     document.querySelector(`#lencsek [data-l=${n}]`).setAttribute('aria-pressed', reteg[n]);
-    if (n === 'sugar') { sugarG.classList.toggle('rejtett', !reteg.sugar); sugarHexG.classList.toggle('rejtett', !reteg.sugar); }
+    if (n === 'sugar' || n === 'tender' || n === 'tender2') {
+      sugarG.classList.toggle('rejtett', !reteg.sugar); sugarHexG.classList.toggle('rejtett', !reteg.sugar);
+      sugarResz.forEach((q) => { const be = reteg.sugar && reteg[q.reteg]; q.hx.style.display = q.kg.style.display = be ? '' : 'none'; });
+    }
     if (n === 'jaras') jarasG.classList.toggle('rejtett', !reteg.jaras);
     if (n === 'szel') szelHexG.classList.toggle('rejtett', !reteg.szel);
     if (n === 'megye') { megyeG.classList.toggle('rejtett', !reteg.megye); megyeFoltG.classList.toggle('rejtett', !reteg.megye); if (!reteg.megye) megyeJelol(null); }
@@ -507,8 +516,8 @@
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#e2675a" stroke-dasharray="2 1.5"/><path d="M-4-4L4 4M4-4L-4 4" stroke="#e2675a" stroke-width="1.6"/></svg>${L('Visszavont csomópont', 'Withdrawn node')}</div>
       <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#101b30" stroke="#b48cf0" stroke-dasharray="2.5 2"/></svg>${L('Korábbi (2024-es) kör', 'Earlier (2024) round')}</div>`;
     if (reteg.tender2) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="${hatszog(10)}" fill="#0f2228" stroke="#4fe3c1" stroke-width="1.4"/><circle r="6.5" fill="none" stroke="#4fe3c1" stroke-width="1.8" stroke-dasharray="3 2.2"/></svg>${L('2. forduló (2027): szám = meghirdetett MVA, a beadás még nyitott', 'Round 2 (2027): number = MVA offered, bidding still to come')} ${biz(D.fordulo2_biz.adat)}</div>`;
-    if (reteg.sugar) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="rgba(255,79,216,.3)" stroke="#ff4fd8" stroke-width="2" stroke-dasharray="4 2.5"/></svg>${L('Ennyire lehet a telephely a csomóponttól: 1. forduló 19 km', 'Maximum distance of the site from the node: Round 1, 19 km')} ${biz('V')}</div>
-      <div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="rgba(79,227,193,.22)" stroke="#4fe3c1" stroke-width="2" stroke-dasharray="4 2.5"/></svg>${L('2. forduló: Bicske Dél 19 km, Gönyű 25 km', 'Round 2: Bicske Dél 19 km, Gönyű 25 km')} ${biz('V')}</div>`;
+    if (reteg.sugar && reteg.tender) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="rgba(255,79,216,.3)" stroke="#ff4fd8" stroke-width="2" stroke-dasharray="4 2.5"/></svg>${L('Ennyire lehet a telephely a csomóponttól: 1. forduló 19 km', 'Maximum distance of the site from the node: Round 1, 19 km')} ${biz('V')}</div>`;
+    if (reteg.sugar && reteg.tender2) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="rgba(79,227,193,.22)" stroke="#4fe3c1" stroke-width="2" stroke-dasharray="4 2.5"/></svg>${L('Ennyire lehet a telephely a csomóponttól: 2. forduló, Bicske Dél 19 km, Gönyű 25 km', 'Maximum distance of the site from the node: Round 2, Bicske Dél 19 km, Gönyű 25 km')} ${biz('V')}</div>`;
     if (reteg.jaras) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="M-8 6L-5-7 7-5 8 7z" fill="rgba(180,140,240,.45)" stroke="#d6c2ff"/></svg>${L('Könnyített járás székhelye (nem a járás határa)', 'Seat of a fast-track district (not the district boundary)')}</div>`;
     if (reteg.megye) h += `<div class="sor"><svg width="22" height="22" viewBox="-11 -11 22 22"><path d="M-9-5L-2-8 4-4 9-6V6L3 8-3 5-9 7z" fill="none" stroke="#fff5d7aa" stroke-dasharray="3 2"/></svg>${L('Megyehatár: kattints a megyére az összesítőért', 'County border: click a county for its summary')}</div>`;
     if (reteg.halo) h += `<div class="sor"><svg width="22" height="12" viewBox="0 0 22 12"><path d="M1 3h20" stroke="#c77dff" stroke-width="3"/><path d="M1 9h20" stroke="#ff5d5d" stroke-width="2.2"/></svg>750 kV · 400 kV</div>

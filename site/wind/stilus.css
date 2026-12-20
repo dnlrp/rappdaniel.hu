@@ -68,9 +68,14 @@ svg{display:block}
 .csp.vissza .alap{stroke:var(--piros);stroke-dasharray:2 1.5}
 .csp.vissza .x{stroke:var(--piros);stroke-width:1.6;stroke-linecap:round}
 .csp .felirat{font:700 6.2px var(--cim);fill:var(--arany);letter-spacing:.05em;paint-order:stroke;stroke:#0b1424;stroke-width:2.2px}
+.csp.f2 .alap{fill:#0f2228;stroke:#4fe3c1;stroke-width:1.4}
+.csp.f2 .nyitott{fill:none;stroke:#4fe3c1}
+.csp.f2 .felirat{fill:#4fe3c1}
+.csp.f2:hover .alap,.csp.f2.kijelolt .alap{fill:#163a40;stroke:#fff}
 .korabbi .alap{stroke:var(--lila);stroke-dasharray:2.5 2}
 .korabbi .felirat{fill:var(--lila)}
 .sugar circle{fill:none;stroke:#ff4fd8;stroke-width:2.2;stroke-dasharray:7 4;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 1.5px #000)}
+.sugar circle.f2{stroke:#4fe3c1}
 .sugarhex path{fill:rgba(255,79,216,.30);stroke:rgba(255,150,235,.8);stroke-width:.7}
 .jaras path{fill:rgba(180,140,240,.45);stroke:#d6c2ff;stroke-width:.8;vector-effect:non-scaling-stroke}
 .jaras text{font:600 6px var(--cim);fill:#e9defd;text-anchor:middle;paint-order:stroke;stroke:#0b1424;stroke-width:2px}

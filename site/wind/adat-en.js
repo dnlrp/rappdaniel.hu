@@ -1,8 +1,11 @@
 /* Angol szövegek az adat.js-hez. Csak a fordítandó mezők; a nevek (települések, csomópontok, cégek) eredetiben maradnak.
    Az app.js akkor hívja meg, ha az oldal angolul fut. */
 window.ADAT_EN = function (D) {
-  D.allapot = '17 December 2026';
+  D.allapot = '20 December 2026';
   const F = {
+    mekh2K: 'MEKH (regulator) – Tender notice, 2026/II wind grid-capacity tender, with Annexes 1–15 (19 Dec 2026)',
+    mekh2H: 'MEKH – Announcement of the 2026/II call for bids (19 Dec 2026)',
+    mekh2T: 'MEKH – term sheet under Section 7(11) of the EMR decree: key terms of the energy-community minority stake (19 Dec 2026)',
     mekhE: 'MEKH (regulator) – summary evaluation of the tender results, with Annexes 1–2 (13 Dec 2026)',
     mekhB: 'MEKH – bid-opening documents (3 Nov 2026)',
     mszet: 'Hungarian Wind Energy Association (MSZÉT) – statistics: wind farms in Hungary (Apr 2011, archived; reproduced in the Hungarian Wikipedia list of wind farms)',
@@ -42,8 +45,8 @@ window.ADAT_EN = function (D) {
      m: 'Tendered by 2030. Under Round 1, commercial operation must start by 30 September 2032 at the latest.'},
     {v: '702 MVA', c: 'Round 1 offered', tipus: 'Official'},
     {v: '253.9 MVA', c: 'Round 1 awarded (36%)', tipus: 'Official'},
-    {v: '≈400 MW', c: 'New round from 21 Dec', tipus: 'Announcement',
-     m: 'The size comes only from a Portfolio report; locations are not known.'}
+    {v: '300 MVA', c: 'Round 2 offered (bids: 1 Mar – 15 Apr 2027)', tipus: 'Official',
+     m: 'Two nodes: Bicske Dél (100 MVA, 132 kV) and Gönyű (200 MVA, 400 kV). Bids can be submitted from 12:00 on 1 March to 12:00 on 15 April 2027; results by 9 June 2027 at the latest. Portfolio had earlier reported a round of about 400 MW; the tender notice offers 300 MVA.'}
   ];
   D.hozam.forEach((h, i) => Object.assign(h, H[i]));
 
@@ -71,5 +74,6 @@ window.ADAT_EN = function (D) {
     if (CM[p.nev]) p.m = CM[p.nev];
     p.ny.forEach((n) => { n[0] = n[0].replace(' (részben)', ' (partial)').replace(' (verseny nélkül)', ' (unopposed)'); });
   });
+  D.fordulo2.forEach((p) => { p.jaras = p.jaras.replace('Bicskei járás', 'Bicske district').replace('Győri járás', 'Győr district'); p.csatl = '30 September 2030'; });
   D.egyeb[0].m = 'In 2024, 700 MW of connection rights went to two companies. One lost its right for non-payment of the fee; there is no news of a re-tender.';
 };

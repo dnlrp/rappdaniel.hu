@@ -1,12 +1,15 @@
-/* Kézzel gondozott adatok a /wind oldalhoz. Állapot: 2026-12-17.
+/* Kézzel gondozott adatok a /wind oldalhoz. Állapot: 2026-12-20.
    biz: 'B' = [Biztos] több, egymástól független forrás egyezik
         'V' = [Valószínű] egy megbízható forrás, vagy közelítés
         'S' = [Spekulatív] hiányos vagy ellentmondó adat
    A pontok helye a TELEPÜLÉS középpontja (OSM-körvonalból), nem a turbinák vagy az alállomás pontos helye. */
 window.ADAT = {
-  allapot: '2026. december 17.',
+  allapot: '2026. december 20.',
 
   forrasok: {
+    mekh2K: {n: 'MEKH – Pályázati kiírás, 2026/II. szélerőművi kapacitáspályázat, 1–15. melléklettel (2026-12-19)', u: 'https://www.mekh.hu/kapacitas-palyazati-eljaras-2026-ii', g: 'Hivatalos'},
+    mekh2H: {n: 'MEKH – Hirdetmény a 2026/II. pályázati felhívásról (2026-12-19)', u: 'https://www.mekh.hu/kapacitas-palyazati-eljaras-2026-ii', g: 'Hivatalos'},
+    mekh2T: {n: 'MEKH – az EMR 7. § (11) szerinti term sheet: az energiaközösségi kisebbségi részesedés lényeges feltételei (2026-12-19)', u: 'https://www.mekh.hu/kapacitas-palyazati-eljaras-2026-ii', g: 'Hivatalos'},
     mekhE:  {n: 'MEKH – összefoglaló értékelés a pályázat eredményéről, 1–2. melléklettel (2026-12-13)', u: 'https://mekh.hu/osszefoglalo-ertekeles-a-kozep--es-nagyfeszultsegu-halozaton-elerheto-szabad-kapacitasok-kiosztasara-kiirt-palyazat-eredmenyerol', g: 'Hivatalos'},
     mekhB:  {n: 'MEKH – bontási dokumentumok (2026-11-03)', u: 'https://mekh.hu/bontasi-dokumentumok-', g: 'Hivatalos'},
     mszet:  {n: 'Magyar Szélenergia Társaság – Statisztika: magyarországi szélerőművek (2011-04, archív; a Wikipédia „Magyarországi szélerőművek listája” táblázata ezt közli)', u: 'https://web.archive.org/web/20110413151102/http://www.mszet.hu/index.php?mid=53', g: 'Összesítő'},
@@ -45,7 +48,8 @@ window.ADAT = {
     {ik: 'cel', v: '4 000 MW', c: 'Kormányzati cél', biz: 'B', tipus: 'Bejelentés', f: ['telex', 'schoen', 'alon'], m: 'Kiírás 2030-ig. Az 1. forduló szerint a kereskedelmi üzemnek legkésőbb 2032. szeptember 30-ig kell indulnia.'},
     {ik: 'mva', v: '702 MVA', c: '1. forduló meghirdetve', biz: 'B', tipus: 'Hivatalos', f: ['mekhE', 'ecox', 'portE']},
     {ik: 'ok', v: '253,9 MVA', c: '1. forduló kiosztva (36%)', biz: 'B', tipus: 'Hivatalos', f: ['mekhE', 'ecox', 'portE']},
-    {ik: 'uj', v: '≈400 MW', c: 'Új kör, dec. 21-től', biz: 'V', tipus: 'Bejelentés', f: ['portU', 'alon'], m: 'A méretet csak a Portfolio értesülése adja, a helyszínek nem ismertek.'}
+    {ik: 'uj', v: '300 MVA', c: '2. forduló meghirdetve (beadás: 2027. márc. 1. – ápr. 15.)', biz: 'V', tipus: 'Hivatalos', f: ['mekh2K', 'mekh2H', 'portU'],
+     m: 'Két csomópont: Bicske Dél (100 MVA, 132 kV) és Gönyű (200 MVA, 400 kV). A pályázatok 2027. március 1. 12:00 és április 15. 12:00 között adhatók be, eredmény legkésőbb 2027. június 9-én. A Portfolio korábban kb. 400 MW-os körről írt; a kiírás 300 MVA-t tartalmaz.'}
   ],
 
   /* Működő szélerőművek településenként: az MSZÉT 2011-es listája (a Wikipédia táblázatán keresztül), bővítésekkel összevonva.
@@ -106,6 +110,17 @@ window.ADAT = {
        m: 'December 11-én a miniszter kivette a pályázatból, a Honvédelmi és az Élő Környezetért Felelős Minisztérium jelzésére. Ide jött a legtöbb, 15 pályázat: 755 MVA igény a kiírt 200-ra. Mind érvénytelen lett.'}
   ],
   csomopont_biz: {mva: 'B', hely: 'V', nyertes: 'B', f: ['mekhE', 'mekhB', 'h444', 'ecox', 'portE', 'hvg']},
+
+  /* 2. forduló (MEKH 2026/II, kiírás 2026-12-19): a Pályázati kiírás 1. melléklete szerint.
+     ll: a kiírásban megadott csomópont-koordináta [szélesség, hosszúság]; km: a telephely max. légvonalbeli távolsága a csomóponttól.
+     kozvetett: várható közvetett fajlagos csatlakozási díj (Ft/MVA); kozvetlen: várható közvetlen csatlakozási díj (Ft/csatlakozási pont). */
+  fordulo2: [
+    {nev: 'Bicske Dél', azon: 'BICSDB 132.00', jaras: 'Bicskei járás', ll: [47.473268, 18.652868], kv: 132, mva: 100, km: 19, mezo: 1,
+     csatl: '2030. szeptember 30.', rugalmas: false, kozvetett: 50189474, kozvetlen: 508345804},
+    {nev: 'Gönyű', azon: 'GONYUB 400.00', jaras: 'Győri járás', ll: [47.7342556, 17.8048933], kv: 400, mva: 200, km: 25, mezo: 1,
+     csatl: '2030. szeptember 30.', rugalmas: false, kozvetett: 51428124, kozvetlen: 2078695618}
+  ],
+  fordulo2_biz: {adat: 'V', f: ['mekh2K', 'mekh2H']},
 
   /* Korábbi, 2024-es csatlakozási kör */
   egyeb: [
